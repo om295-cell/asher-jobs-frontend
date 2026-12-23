@@ -320,8 +320,27 @@ export default function QuickApplyPage() {
             gap: '0.75rem'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <img src="/logo.png" alt="عاشر جوبز" style={{ height: 32, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: '10px',
+                background: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '4px',
+                flexShrink: 0,
+                overflow: 'hidden'
+              }}
+            >
+              <img
+                src="/logo.png"
+                alt="عاشر جوبز"
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
+            </div>
             <div>
               <div style={{ fontSize: '1.02rem', fontWeight: 900, lineHeight: 1.15 }}>عاشر جوبز</div>
               <div style={{ fontSize: '0.72rem', color: '#a1a1aa', fontWeight: 600 }}>التقديم السريع على الوظيفة</div>

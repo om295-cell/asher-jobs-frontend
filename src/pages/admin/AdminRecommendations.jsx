@@ -13,13 +13,23 @@ import {
   RefreshCw,
   Phone,
   Briefcase,
-  AlertCircle
+  AlertCircle,
+  Edit,
+  Save
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { recommendationApi } from '../../api/recommendation.api';
+import { jobsApi } from '../../api/jobs.api';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Pagination from '../../components/ui/Pagination';
+
+const CAREER_LEVELS = [
+  'مبتدئ (1-3 سنوات)',
+  'متوسط (3-5 سنوات)',
+  'متقدم (5-7 سنوات)',
+  'صاحب خبره كبيره (أكثر من 7 سنوات)'
+];
 
 export default function AdminRecommendations() {
   const { isRtl } = useLanguage();
@@ -42,6 +52,63 @@ export default function AdminRecommendations() {
   const [adminNotes, setAdminNotes] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Person inline editing inside request modal
+  const [allJobs, setAllJobs] = useState([]);
+  const [editingPersonIdx, setEditingPersonIdx] = useState(null);
+  const [personForm, setPersonForm] = useState({
+    fullName: '',
+    phone: '',
+    titles: [{ jobId: '', careerLevel: CAREER_LEVELS[0] }]
+  });
+  const [savingPerson, setSavingPerson] = useState(false);
+
+  useEffect(() => {
+    jobsApi.getJobs().then(res => setAllJobs(res.data?.data || [])).catch(() => {});
+  }, []);
+
+  const startEditPerson = (p, idx) => {
+    const existingTitles = Array.isArray(p.titles) && p.titles.length > 0
+      ? p.titles.slice(0, 3).map(t => ({
+          jobId: t.jobId?._id || t.jobId || '',
+          careerLevel: t.careerLevel || CAREER_LEVELS[0]
+        }))
+      : [{ jobId: p.jobId?._id || p.jobId || '', careerLevel: p.careerLevel || CAREER_LEVELS[0] }];
+    setEditingPersonIdx(idx);
+    setPersonForm({
+      fullName: p.fullName || '',
+      phone: p.phone || '',
+      titles: existingTitles
+    });
+  };
+
+  const handleSavePerson = async () => {
+    if (!selectedReq || editingPersonIdx === null) return;
+    const validTitles = personForm.titles.filter(t => t.jobId);
+    if (validTitles.length === 0) {
+      showToast(isRtl ? 'اختر مسمى وظيفي واحد على الأقل' : 'Select at least one job title', 'warning');
+      return;
+    }
+    try {
+      setSavingPerson(true);
+      const res = await recommendationApi.adminUpdatePerson(selectedReq._id, editingPersonIdx, {
+        fullName: personForm.fullName,
+        phone: personForm.phone,
+        titles: validTitles
+      });
+      const updated = res.data?.data;
+      if (updated) {
+        setSelectedReq(updated);
+        setRequests(prev => prev.map(r => (r._id === updated._id ? updated : r)));
+      }
+      setEditingPersonIdx(null);
+      showToast(isRtl ? 'تم تحديث بيانات المرشح بنجاح' : 'Person updated successfully', 'success');
+    } catch (err) {
+      showToast(err.response?.data?.message || (isRtl ? 'فشل تحديث البيانات' : 'Update failed'), 'error');
+    } finally {
+      setSavingPerson(false);
+    }
+  };
+
   // Fetch Requests
   const fetchRequests = useCallback((targetPage = 1) => {
     setLoading(true);
@@ -55,7 +122,7 @@ export default function AdminRecommendations() {
         setRequests(res.data?.data || []);
         setStatusCounts(res.data?.statusCounts || { pending: 0, approved: 0, rejected: 0, total: 0 });
         setTotal(res.data?.pagination?.total || 0);
-        setTotalPages(res.data?.pagination?.totalPages || 1);
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1);
         setPage(targetPage);
       })
       .catch((err) => {
@@ -72,6 +139,7 @@ export default function AdminRecommendations() {
   const handleOpenDetails = (req) => {
     setSelectedReq(req);
     setAdminNotes(req.adminNotes || '');
+    setEditingPersonIdx(null);
   };
 
   // Update Status (Approve or Reject)
@@ -431,7 +499,7 @@ export default function AdminRecommendations() {
 
           {totalPages > 1 && (
             <div style={{ padding: '1rem', borderTop: '1px solid #e2e8f0' }}>
-              <Pagination currentPage={page} totalPages={totalPages} onPageChange={(p) => fetchRequests(p)} />
+              <Pagination currentPage={page} totalPages={totalPages} total={total} onPageChange={(p) => fetchRequests(p)} />
             </div>
           )}
         </div>
@@ -578,12 +646,13 @@ export default function AdminRecommendations() {
                     <th style={{ padding: '0.65rem 0.85rem', fontSize: '0.75rem', color: '#475569' }}>{isRtl ? 'رقم الهاتف' : 'Phone'}</th>
                     <th style={{ padding: '0.65rem 0.85rem', fontSize: '0.75rem', color: '#475569' }}>{isRtl ? 'الوظيفة' : 'Job Title'}</th>
                     <th style={{ padding: '0.65rem 0.85rem', fontSize: '0.75rem', color: '#475569' }}>{isRtl ? 'الخبرة' : 'Career Level'}</th>
+                    <th style={{ padding: '0.65rem 0.85rem', fontSize: '0.75rem', color: '#475569', textAlign: 'center' }}>{isRtl ? 'تعديل' : 'Edit'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {selectedReq.people?.map((p, idx) => (
+                    <React.Fragment key={p._id || idx}>
                     <tr
-                      key={p._id || idx}
                       style={{
                         borderBottom: '1px solid #f1f5f9',
                         background: p.isPrimary ? '#f4f4f5' : '#ffffff'
@@ -644,7 +713,121 @@ export default function AdminRecommendations() {
                           p.careerLevel || '-'
                         )}
                       </td>
+                      <td style={{ padding: '0.65rem 0.85rem', textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => editingPersonIdx === idx ? setEditingPersonIdx(null) : startEditPerson(p, idx)}
+                          className="btn btn-sm btn-outline"
+                          style={{ padding: '0.3rem 0.55rem', fontSize: '0.76rem', fontWeight: 700 }}
+                          title={isRtl ? 'تعديل بيانات المرشح' : 'Edit person'}
+                        >
+                          <Edit size={13} />
+                          {editingPersonIdx === idx ? (isRtl ? 'إغلاق' : 'Close') : (isRtl ? 'تعديل' : 'Edit')}
+                        </button>
+                      </td>
                     </tr>
+                    {editingPersonIdx === idx && (
+                      <tr style={{ background: '#fafafa', borderBottom: '2px solid #09090b' }}>
+                        <td colSpan={6} style={{ padding: '1rem' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 800, marginBottom: '0.25rem' }}>{isRtl ? 'الاسم بالكامل' : 'Full Name'}</label>
+                              <input
+                                type="text"
+                                className="form-control"
+                                value={personForm.fullName}
+                                onChange={(e) => setPersonForm(prev => ({ ...prev, fullName: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 800, marginBottom: '0.25rem' }}>{isRtl ? 'رقم الهاتف' : 'Phone'}</label>
+                              <input
+                                type="text"
+                                dir="ltr"
+                                className="form-control"
+                                value={personForm.phone}
+                                onChange={(e) => setPersonForm(prev => ({ ...prev, phone: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+
+                          <div style={{ marginBottom: '0.75rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                              <label style={{ fontSize: '0.76rem', fontWeight: 800 }}>{isRtl ? 'المسميات الوظيفية ومستوى الخبرة (حتى 3)' : 'Job Titles & Career Levels (up to 3)'}</label>
+                              {personForm.titles.length < 3 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPersonForm(prev => ({
+                                    ...prev,
+                                    titles: [...prev.titles, { jobId: '', careerLevel: CAREER_LEVELS[0] }]
+                                  }))}
+                                  className="btn btn-sm btn-outline"
+                                  style={{ fontSize: '0.72rem', padding: '0.2rem 0.55rem' }}
+                                >
+                                  + {isRtl ? 'إضافة مسمى' : 'Add Title'}
+                                </button>
+                              )}
+                            </div>
+
+                            {personForm.titles.map((slot, sIdx) => (
+                              <div key={sIdx} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) auto', gap: '0.5rem', marginBottom: '0.45rem', alignItems: 'center' }}>
+                                <select
+                                  className="form-control"
+                                  style={{ margin: 0, fontSize: '0.82rem' }}
+                                  value={slot.jobId}
+                                  onChange={(e) => setPersonForm(prev => ({
+                                    ...prev,
+                                    titles: prev.titles.map((t, i) => i === sIdx ? { ...t, jobId: e.target.value } : t)
+                                  }))}
+                                >
+                                  <option value="">{isRtl ? 'اختر المسمى الوظيفي...' : 'Select job title...'}</option>
+                                  {allJobs.map(j => (
+                                    <option key={j._id} value={j._id}>{isRtl ? (j.nameAr || j.name) : (j.name || j.nameAr)}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="form-control"
+                                  style={{ margin: 0, fontSize: '0.82rem' }}
+                                  value={slot.careerLevel}
+                                  onChange={(e) => setPersonForm(prev => ({
+                                    ...prev,
+                                    titles: prev.titles.map((t, i) => i === sIdx ? { ...t, careerLevel: e.target.value } : t)
+                                  }))}
+                                >
+                                  {CAREER_LEVELS.map(lvl => (
+                                    <option key={lvl} value={lvl}>{lvl}</option>
+                                  ))}
+                                </select>
+                                {personForm.titles.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPersonForm(prev => ({
+                                      ...prev,
+                                      titles: prev.titles.filter((_, i) => i !== sIdx)
+                                    }))}
+                                    className="btn btn-sm"
+                                    style={{ background: '#fee2e2', color: '#dc2626', padding: '0.35rem' }}
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                            <button type="button" onClick={() => setEditingPersonIdx(null)} className="btn btn-sm btn-outline">
+                              {isRtl ? 'إلغاء' : 'Cancel'}
+                            </button>
+                            <button type="button" disabled={savingPerson} onClick={handleSavePerson} className="btn btn-sm btn-primary" style={{ fontWeight: 800 }}>
+                              <Save size={14} />
+                              {savingPerson ? (isRtl ? 'جاري الحفظ...' : 'Saving...') : (isRtl ? 'حفظ التعديلات' : 'Save Changes')}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>

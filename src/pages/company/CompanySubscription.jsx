@@ -6,9 +6,11 @@ import { smartCache } from '../../utils/smartCache';
 import {
   Search, Download, ShoppingCart, Eye, CheckCircle,
   CreditCard, Clock, AlertCircle, ChevronDown, ChevronUp,
-  RefreshCw, Shield, Zap, Star
+  RefreshCw, Shield, Zap, Star, ExternalLink
 } from 'lucide-react';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+
+const INSTAPAY_PAYMENT_URL = 'https://ipn.eg/S/omar7sn2/instapay/2AOsa8';
 
 // ── Billing cycle options with discounts ─────────────────────
 const BILLING_CYCLES = [
@@ -198,6 +200,7 @@ export default function CompanySubscription() {
   const [loading, setLoading] = useState(() => !cachedPlans?.data?.length);
   const [selectedMonths, setSelectedMonths] = useState(1);
   const [initiating, setInitiating] = useState(''); // plan name being initiated
+  const [instapayOpened, setInstapayOpened] = useState(null); // { planName, billingMonths, totalAmountEgp, paymentUrl }
   const [showHistory, setShowHistory] = useState(false);
   const [paymentResult, setPaymentResult] = useState(searchParams.get('payment') || null);
 
@@ -240,16 +243,42 @@ export default function CompanySubscription() {
 
   const handleSubscribe = async (planName) => {
     setInitiating(planName);
+    let targetUrl = INSTAPAY_PAYMENT_URL;
+    let summary = null;
     try {
-      const res = await companyApi.initiatePayment(planName, selectedMonths);
-      const { paymentUrl, iframeUrl } = res.data?.data || {};
-      const redirectUrl = paymentUrl || iframeUrl;
-      if (redirectUrl) {
-        window.location.href = redirectUrl; // redirect to Fawry checkout
-      }
+      const res = await companyApi.trackInstaPayClick(planName, selectedMonths);
+      targetUrl = res.data?.data?.paymentUrl || INSTAPAY_PAYMENT_URL;
+      summary = res.data?.data?.summary || null;
     } catch (err) {
-      alert(err.response?.data?.message || 'فشل بدء عملية الدفع. حاول مرة أخرى.');
+      // Still allow user to reach InstaPay even if transient notification call fails
     }
+
+    setInstapayOpened({
+      planName,
+      billingMonths: selectedMonths,
+      totalAmountEgp: summary?.totalAmountEgp ?? null,
+      paymentUrl: targetUrl
+    });
+
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    setInitiating('');
+  };
+
+  const handleDirectInstaPayClick = async () => {
+    setInitiating('__direct__');
+    let targetUrl = INSTAPAY_PAYMENT_URL;
+    try {
+      const res = await companyApi.trackInstaPayClick('', selectedMonths);
+      targetUrl = res.data?.data?.paymentUrl || INSTAPAY_PAYMENT_URL;
+    } catch (err) {}
+
+    setInstapayOpened({
+      planName: '',
+      billingMonths: selectedMonths,
+      totalAmountEgp: null,
+      paymentUrl: targetUrl
+    });
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
     setInitiating('');
   };
 
@@ -276,12 +305,71 @@ export default function CompanySubscription() {
             الاشتراك والباقات
           </h1>
           <p style={{ fontSize: '0.8125rem', color: 'var(--slate-500)', marginTop: '0.35rem' }}>
-            اختر الباقة المناسبة — يتم الدفع بأمان عبر بوابة فوري (Fawry)
+            اختر الباقة المناسبة — يتم الدفع مباشرة وبأمان عبر إنستا باي (InstaPay)
           </p>
         </div>
 
         {/* ── Payment Result Banner ── */}
         <PaymentResultBanner result={paymentResult} onDismiss={dismissResult} />
+
+        {/* ── InstaPay Direct Link Opened Banner ── */}
+        {instapayOpened && (
+          <div style={{
+            padding: '1rem 1.25rem',
+            borderRadius: '14px',
+            marginBottom: '1.5rem',
+            border: '2px solid #5b21b6',
+            background: '#f5f3ff',
+            color: '#2e1065',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.85rem'
+          }}>
+            <div style={{ flex: '1 1 280px' }}>
+              <div style={{ fontWeight: 900, fontSize: '0.96rem', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <CheckCircle size={18} color="#6d28d9" />
+                تم تجهيز رابط الدفع عبر إنستا باي (InstaPay) وإشعار الإدارة
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#4c1d95', lineHeight: 1.55 }}>
+                {instapayOpened.planName ? (
+                  <>
+                    الباقة: <strong>{instapayOpened.planName === 'Platinum' ? 'البلاتينية' : instapayOpened.planName === 'Gold' ? 'الذهبية' : 'الأساسية'}</strong>
+                    {' '}• المدة: <strong>{instapayOpened.billingMonths} {instapayOpened.billingMonths === 1 ? 'شهر' : 'أشهر'}</strong>
+                    {instapayOpened.totalAmountEgp ? <> • المبلغ: <strong>{instapayOpened.totalAmountEgp.toLocaleString()} ج.م</strong></> : null}
+                    {' '}—{' '}
+                  </>
+                ) : null}
+                بعد إتمام التحويل سيتم مراجعة طلبك وتفعيل الباقة فوراً من قبل الإدارة.
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <a
+                href={instapayOpened.paymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm"
+                style={{
+                  background: '#6d28d9',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '9px'
+                }}
+              >
+                <ExternalLink size={14} />
+                فتح رابط إنستا باي
+              </a>
+              <button
+                type="button"
+                onClick={() => setInstapayOpened(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5b21b6', fontSize: '1.15rem', lineHeight: 1 }}
+              >×</button>
+            </div>
+          </div>
+        )}
 
         {/* ── Current Subscription Status ── */}
         <div className="card" style={{ marginBottom: '1.75rem', padding: '1.25rem 1.5rem' }}>
@@ -672,12 +760,12 @@ export default function CompanySubscription() {
                         {isInitiating ? (
                           <>
                             <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite' }} />
-                            <span>جاري التوجيه للدفع...</span>
+                            <span>جاري فتح إنستا باي...</span>
                           </>
                         ) : (
                           <>
-                            <CreditCard size={17} />
-                            <span>{isPlatinum ? 'اشترك في باقة VIP الآن' : isGold ? 'اشترك في الباقة الذهبية' : 'اشترك في الباقة الأساسية'}</span>
+                            <ExternalLink size={17} />
+                            <span>{isPlatinum ? 'ادفع عبر إنستا باي (VIP)' : isGold ? 'ادفع عبر إنستا باي (الذهبية)' : 'ادفع عبر إنستا باي (الأساسية)'}</span>
                           </>
                         )}
                       </button>
@@ -767,18 +855,37 @@ export default function CompanySubscription() {
           );
         })()}
 
-        {/* ── Info note ── */}
+        {/* ── Info note + Direct InstaPay Payment Link ── */}
         <div style={{
-          marginTop: '1.5rem', padding: '0.875rem 1.1rem',
-          background: 'var(--slate-100)', borderRadius: 'var(--radius-md)',
-          fontSize: '0.8rem', color: 'var(--slate-600)',
-          display: 'flex', alignItems: 'flex-start', gap: '0.5rem'
+          marginTop: '1.5rem', padding: '1rem 1.2rem',
+          background: '#f5f3ff', border: '1.5px solid #ddd6fe',
+          borderRadius: 'var(--radius-md)',
+          fontSize: '0.84rem', color: '#3b0764',
+          display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem'
         }}>
-          <Shield size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
-          <span>
-            جميع المدفوعات تتم بأمان عبر بوابة <strong>فوري (Fawry)</strong> المعتمدة. تقبل البطاقات البنكية (Visa وMastercard وميزة)، المحافظ الإلكترونية، ونقاط فوري في جميع أنحاء مصر.
-            تبدأ الباقة فور تأكيد الدفع. لا يوجد تجديد تلقائي — ستتلقى تذكيراً قبل انتهاء الاشتراك.
-          </span>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', flex: '1 1 280px' }}>
+            <Shield size={16} style={{ flexShrink: 0, marginTop: '0.15rem', color: '#6d28d9' }} />
+            <span>
+              يتم الدفع مباشرة وبأمان عبر <strong>إنستا باي (InstaPay)</strong>. عند النقر على رابط الدفع يتم إرسال إشعار فوري للإدارة ببيانات حسابك لتفعيل الباقة بسرعة بعد التحويل.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={!!initiating}
+            onClick={handleDirectInstaPayClick}
+            className="btn btn-sm"
+            style={{
+              background: '#6d28d9',
+              color: '#ffffff',
+              fontWeight: 800,
+              padding: '0.55rem 1.1rem',
+              borderRadius: '9px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <ExternalLink size={14} />
+            {initiating === '__direct__' ? 'جاري الفتح...' : 'رابط الدفع المباشر (InstaPay)'}
+          </button>
         </div>
 
       </div>

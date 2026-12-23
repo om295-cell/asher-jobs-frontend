@@ -47,7 +47,7 @@ export default function AdminRequests() {
       .then(res => {
         setRequests(res.data?.data || [])
         setTotal(res.data?.pagination?.total || 0)
-        setTotalPages(res.data?.pagination?.totalPages || 1)
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1)
         setPage(targetPage)
       })
       .catch(err => {
@@ -235,6 +235,7 @@ export default function AdminRequests() {
               <Pagination
                 currentPage={page}
                 totalPages={totalPages}
+                total={total}
                 onPageChange={(p) => fetchRequests(p)}
               />
             </div>

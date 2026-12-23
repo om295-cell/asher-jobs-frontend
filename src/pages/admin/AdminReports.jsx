@@ -50,7 +50,7 @@ export default function AdminReports() {
       .then((res) => {
         setReports(res.data?.data || [])
         setTotal(res.data?.pagination?.total || 0)
-        setTotalPages(res.data?.pagination?.totalPages || 1)
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1)
         setPage(targetPage)
       })
       .catch((err) => {
@@ -268,7 +268,7 @@ export default function AdminReports() {
 
         {totalPages > 1 && (
           <div style={{ padding: '1rem', borderTop: '1px solid #f4f4f5' }}>
-            <Pagination currentPage={page} totalPages={totalPages} onPageChange={(p) => fetchReports(p)} />
+            <Pagination currentPage={page} totalPages={totalPages} total={total} onPageChange={(p) => fetchReports(p)} />
           </div>
         )}
       </div>

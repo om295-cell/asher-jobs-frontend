@@ -26,6 +26,13 @@ import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import StatusBadge from '../../components/ui/StatusBadge'
 import ConfirmModal from '../../components/modals/ConfirmModal'
 
+const CAREER_LEVELS = [
+  'مبتدئ (1-3 سنوات)',
+  'متوسط (3-5 سنوات)',
+  'متقدم (5-7 سنوات)',
+  'صاحب خبره كبيره (أكثر من 7 سنوات)'
+]
+
 export default function AdminCandidateDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -54,11 +61,20 @@ export default function AdminCandidateDetail() {
           governorate: c.governorate || '',
           area: c.area || '',
           desiredJobId: c.desiredJobId?._id || c.desiredJobId || '',
+          careerLevel: c.careerLevel || '',
+          secondJobId: c.secondJobId?._id || c.secondJobId || '',
+          secondCareerLevel: c.secondCareerLevel || '',
+          thirdJobId: c.thirdJobId?._id || c.thirdJobId || '',
+          thirdCareerLevel: c.thirdCareerLevel || '',
           categoryId: c.categoryId?._id || c.categoryId || '',
           yearsOfExperience: c.yearsOfExperience || 0,
           qualification: c.qualification || '',
           skills: Array.isArray(c.skills) ? c.skills.join(', ') : (c.skills || ''),
-          availabilityStatus: c.availabilityStatus || 'Available'
+          availabilityStatus: c.availabilityStatus || 'Available',
+          accountStatus: c.accountStatus || 'active',
+          referredByName: c.referredByName || '',
+          referredByPhone: c.referredByPhone || '',
+          adminNotes: c.adminNotes || ''
         })
       })
       .catch(err => {
@@ -250,13 +266,14 @@ export default function AdminCandidateDetail() {
         {/* Edit Form or Detail View */}
         {editing ? (
           <form onSubmit={handleSave} className="card card-responsive" style={{ marginBottom: '1.5rem' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 800, marginBottom: '1.25rem' }}>
-              {isRtl ? 'تعديل ملف المرشح' : 'Edit Candidate Profile'}
+            <h2 style={{ fontSize: '1.125rem', fontWeight: 900, marginBottom: '1.25rem' }}>
+              {isRtl ? 'تعديل كافة بيانات المرشح' : 'Edit All Candidate Data'}
             </h2>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+            {/* Core Identity & Contact */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
               <div className="form-group">
-                <label className="form-label">{isRtl ? 'الاسم الكامل' : 'Full Name'}</label>
+                <label className="form-label">{isRtl ? 'الاسم الكامل *' : 'Full Name *'}</label>
                 <input
                   type="text"
                   className="form-control"
@@ -267,9 +284,10 @@ export default function AdminCandidateDetail() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">{isRtl ? 'رقم الهاتف' : 'Phone'}</label>
+                <label className="form-label">{isRtl ? 'رقم الهاتف *' : 'Phone *'}</label>
                 <input
                   type="text"
+                  dir="ltr"
                   className="form-control"
                   value={form.phone}
                   onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
@@ -281,6 +299,7 @@ export default function AdminCandidateDetail() {
                 <label className="form-label">{isRtl ? 'البريد الإلكتروني' : 'Email'}</label>
                 <input
                   type="email"
+                  dir="ltr"
                   className="form-control"
                   value={form.email}
                   onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
@@ -288,9 +307,83 @@ export default function AdminCandidateDetail() {
               </div>
 
               <div className="form-group">
+                <label className="form-label">{isRtl ? 'القطاع الوظيفي' : 'Category'}</label>
+                <select
+                  className="form-control"
+                  value={form.categoryId}
+                  onChange={(e) => setForm(prev => ({ ...prev, categoryId: e.target.value }))}
+                >
+                  <option value="">{isRtl ? 'تلقائي حسب الوظيفة الأساسية' : 'Auto from primary job'}</option>
+                  {categories.map(cat => (
+                    <option key={cat._id} value={cat._id}>
+                      {isRtl ? (cat.nameAr || cat.name) : (cat.name || cat.nameAr)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Job Titles (Primary, 2nd, 3rd) & Career Levels */}
+            <div style={{ background: '#fafafa', border: '1px solid #e4e4e7', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem' }}>
+              <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#000', marginBottom: '0.85rem' }}>
+                {isRtl ? 'المسميات الوظيفية ومستويات الخبرة (حتى 3 مسميات)' : 'Job Titles & Career Levels (Up to 3)'}
+              </div>
+
+              {[
+                { idx: 1, label: isRtl ? 'المسمى الوظيفي الأساسي (#1) *' : 'Primary Job Title (#1) *', jobKey: 'desiredJobId', levelKey: 'careerLevel', required: true },
+                { idx: 2, label: isRtl ? 'المسمى الوظيفي الثاني (#2 - اختياري)' : 'Second Job Title (#2 - optional)', jobKey: 'secondJobId', levelKey: 'secondCareerLevel', required: false },
+                { idx: 3, label: isRtl ? 'المسمى الوظيفي الثالث (#3 - اختياري)' : 'Third Job Title (#3 - optional)', jobKey: 'thirdJobId', levelKey: 'thirdCareerLevel', required: false }
+              ].map((slot) => (
+                <div
+                  key={slot.idx}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
+                    gap: '0.75rem',
+                    marginBottom: slot.idx < 3 ? '0.75rem' : 0
+                  }}
+                >
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">{slot.label}</label>
+                    <select
+                      className="form-control"
+                      value={form[slot.jobKey] || ''}
+                      onChange={(e) => setForm(prev => ({ ...prev, [slot.jobKey]: e.target.value }))}
+                      required={slot.required}
+                    >
+                      <option value="">{slot.required ? (isRtl ? 'اختر المسمى الوظيفي...' : 'Select job title...') : (isRtl ? '— بدون —' : '— None —')}</option>
+                      {jobs.map(j => (
+                        <option key={j._id} value={j._id}>
+                          {isRtl ? (j.nameAr || j.name) : (j.name || j.nameAr)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">{isRtl ? `مستوى الخبرة (#${slot.idx})` : `Career Level (#${slot.idx})`}</label>
+                    <select
+                      className="form-control"
+                      value={form[slot.levelKey] || ''}
+                      onChange={(e) => setForm(prev => ({ ...prev, [slot.levelKey]: e.target.value }))}
+                    >
+                      <option value="">{isRtl ? '— غير محدد —' : '— Not specified —'}</option>
+                      {CAREER_LEVELS.map(lvl => (
+                        <option key={lvl} value={lvl}>{lvl}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Location, Experience & Status */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+              <div className="form-group">
                 <label className="form-label">{isRtl ? 'سنوات الخبرة' : 'Years of Experience'}</label>
                 <input
                   type="number"
+                  min={0}
                   className="form-control"
                   value={form.yearsOfExperience}
                   onChange={(e) => setForm(prev => ({ ...prev, yearsOfExperience: e.target.value }))}
@@ -335,13 +428,49 @@ export default function AdminCandidateDetail() {
                   onChange={(e) => setForm(prev => ({ ...prev, availabilityStatus: e.target.value }))}
                 >
                   <option value="Available">{isRtl ? 'متاح للعمل (Available)' : 'Available'}</option>
-                  <option value="Employed">{isRtl ? 'يعمل حالياً (Employed)' : 'Employed'}</option>
-                  <option value="NotLooking">{isRtl ? 'غير مهتم (Not Looking)' : 'Not Looking'}</option>
+                  <option value="Contacted">{isRtl ? 'تم التواصل (Contacted)' : 'Contacted'}</option>
+                  <option value="Interviewing">{isRtl ? 'قيد المقابلة (Interviewing)' : 'Interviewing'}</option>
+                  <option value="Hired">{isRtl ? 'تم التوظيف (Hired)' : 'Hired'}</option>
+                  <option value="Not Available">{isRtl ? 'غير متاح (Not Available)' : 'Not Available'}</option>
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">{isRtl ? 'حالة الحساب' : 'Account Status'}</label>
+                <select
+                  className="form-control"
+                  value={form.accountStatus}
+                  onChange={(e) => setForm(prev => ({ ...prev, accountStatus: e.target.value }))}
+                >
+                  <option value="active">{isRtl ? 'نشط (active)' : 'Active'}</option>
+                  <option value="deactivated">{isRtl ? 'معطّل (deactivated)' : 'Deactivated'}</option>
+                  <option value="blocked">{isRtl ? 'محظور (blocked)' : 'Blocked'}</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">{isRtl ? 'تم الترشيح بواسطة (الاسم)' : 'Referred By (Name)'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={form.referredByName}
+                  onChange={(e) => setForm(prev => ({ ...prev, referredByName: e.target.value }))}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">{isRtl ? 'هاتف المُرشِّح' : 'Referrer Phone'}</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  className="form-control"
+                  value={form.referredByPhone}
+                  onChange={(e) => setForm(prev => ({ ...prev, referredByPhone: e.target.value }))}
+                />
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+            <div className="form-group" style={{ marginBottom: '1rem' }}>
               <label className="form-label">{isRtl ? 'المهارات (مفصولة بفواصل)' : 'Skills (comma separated)'}</label>
               <input
                 type="text"
@@ -351,10 +480,25 @@ export default function AdminCandidateDetail() {
               />
             </div>
 
-            <button type="submit" disabled={saving} className="btn btn-primary" style={{ fontWeight: 600 }}>
-              <Save size={16} />
-              {isRtl ? (saving ? 'جاري الحفظ...' : 'حفظ التعديلات') : (saving ? 'Saving...' : 'Save Changes')}
-            </button>
+            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+              <label className="form-label">{isRtl ? 'ملاحظات الإدارة' : 'Admin Notes'}</label>
+              <textarea
+                rows={3}
+                className="form-control"
+                value={form.adminNotes}
+                onChange={(e) => setForm(prev => ({ ...prev, adminNotes: e.target.value }))}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button type="submit" disabled={saving} className="btn btn-primary" style={{ fontWeight: 800 }}>
+                <Save size={16} />
+                {isRtl ? (saving ? 'جاري الحفظ...' : 'حفظ جميع التعديلات') : (saving ? 'Saving...' : 'Save All Changes')}
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className="btn btn-outline">
+                {isRtl ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
           </form>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.5rem' }}>
@@ -422,6 +566,28 @@ export default function AdminCandidateDetail() {
                 {isRtl ? 'الخبرة والمؤهلات' : 'Experience & Qualifications'}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.9375rem' }}>
+                <div>
+                  <span style={{ color: 'var(--slate-500)' }}>{isRtl ? 'المسميات الوظيفية ومستويات الخبرة:' : 'Job Titles & Career Levels:'}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.35rem' }}>
+                    {[
+                      { num: 1, job: candidate.desiredJobId, level: candidate.careerLevel },
+                      { num: 2, job: candidate.secondJobId, level: candidate.secondCareerLevel },
+                      { num: 3, job: candidate.thirdJobId, level: candidate.thirdCareerLevel }
+                    ]
+                      .filter(s => s.job)
+                      .map(s => (
+                        <div key={s.num} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', padding: '0.35rem 0.6rem', background: '#fafafa', borderRadius: '8px', border: '1px solid #e4e4e7' }}>
+                          <span style={{ fontWeight: 800, color: '#09090b', fontSize: '0.88rem' }}>
+                            #{s.num} {isRtl ? (s.job?.nameAr || s.job?.name) : (s.job?.name || s.job?.nameAr)}
+                          </span>
+                          <span style={{ fontSize: '0.76rem', color: '#52525b', fontWeight: 600 }}>
+                            {s.level || '—'}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
                 <div>
                   <span style={{ color: 'var(--slate-500)' }}>{isRtl ? 'المؤهل العلمي:' : 'Qualification:'}</span>
                   <div style={{ fontWeight: 700, color: 'var(--slate-800)', marginTop: '0.15rem' }}>

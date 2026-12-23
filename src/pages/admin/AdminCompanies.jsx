@@ -156,7 +156,7 @@ export default function AdminCompanies() {
   // Fetch Accounts List
   const fetchAccounts = useCallback((targetPage = 1) => {
     setLoading(true);
-    const params = { page: targetPage, limit: 15 };
+    const params = { page: targetPage, limit: 25 };
     if (keyword) params.keyword = keyword;
     if (accountTypeFilter) params.accountType = accountTypeFilter;
     if (verificationMethodFilter) params.verificationMethod = verificationMethodFilter;
@@ -168,7 +168,7 @@ export default function AdminCompanies() {
       .then((res) => {
         setAccounts(res.data?.data || []);
         setTotal(res.data?.pagination?.total || 0);
-        setTotalPages(res.data?.pagination?.totalPages || 1);
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1);
         setPage(targetPage);
       })
       .catch((err) => {
@@ -181,7 +181,7 @@ export default function AdminCompanies() {
   const fetchRankings = useCallback(() => {
     setRankingsLoading(true);
     adminApi
-      .getEmployerActivityRankings({ metric: rankingsMetric, limit: 30 })
+      .getEmployerActivityRankings({ metric: rankingsMetric, limit: 200 })
       .then((res) => {
         setRankings(res.data?.data || []);
       })
@@ -856,7 +856,7 @@ export default function AdminCompanies() {
 
             {totalPages > 1 && (
               <div style={{ marginTop: '1.25rem' }}>
-                <Pagination currentPage={page} totalPages={totalPages} onPageChange={(p) => fetchAccounts(p)} />
+                <Pagination currentPage={page} totalPages={totalPages} total={total} onPageChange={(p) => fetchAccounts(p)} />
               </div>
             )}
           </>

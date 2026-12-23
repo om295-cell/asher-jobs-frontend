@@ -14,5 +14,7 @@ export const recommendationApi = {
   adminList: (params) => api.get('/recommendations/admin', { params }),
   adminGet: (id) => api.get(`/recommendations/admin/${id}`),
   adminUpdateStatus: (id, payload) => api.patch(`/recommendations/admin/${id}/status`, payload),
+  adminUpdatePerson: (id, personIndex, payload) =>
+    api.patch(`/recommendations/admin/${id}/people/${personIndex}`, payload),
   resolveConflict: (id, payload) => api.post(`/recommendations/admin/${id}/resolve-conflict`, payload)
 };

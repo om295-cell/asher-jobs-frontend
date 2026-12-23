@@ -42,9 +42,11 @@ export const companyApi = {
   downloadPlatinumCandidate: (id) =>
     api.get(`/candidates/platinum/candidate/${id}/download`, { responseType: 'blob' }),
 
-  // ── Subscription & Payment (Fawry) ──────────────────────────
+  // ── Subscription & Payment (InstaPay) ───────────────────────
   getPlans: () => api.get('/payments/plans'),
   initiatePayment: (planName, billingMonths) =>
     api.post('/payments/initiate', { planName, billingMonths }),
+  trackInstaPayClick: (planName = '', billingMonths = 1) =>
+    api.post('/payments/instapay-click', { planName, billingMonths }),
   getPaymentHistory: () => api.get('/payments/my-orders'),
 };

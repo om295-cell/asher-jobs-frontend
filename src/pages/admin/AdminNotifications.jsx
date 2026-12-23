@@ -22,7 +22,11 @@ import {
   ShieldAlert,
   FileCheck,
   HelpCircle,
-  ExternalLink
+  ExternalLink,
+  CreditCard,
+  Building2,
+  Mail,
+  MessageCircle
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -69,7 +73,7 @@ export default function AdminNotifications() {
           setActiveCount(res.data?.activeCount || 0);
           setArchivedCount(res.data?.archivedCount || 0);
           setTotal(res.data?.pagination?.total || 0);
-          setTotalPages(res.data?.pagination?.totalPages || 1);
+          setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1);
           setPage(targetPage);
         })
         .catch((err) => {
@@ -353,6 +357,7 @@ export default function AdminNotifications() {
 
         {[
           { key: '', label: isRtl ? 'الكل' : 'All' },
+          { key: 'INSTAPAY_PAYMENT_CLICK', label: isRtl ? '💳 نقرات دفع إنستا باي' : 'InstaPay Clicks' },
           { key: 'PHONE_CONFLICT_DIFFERENT_NAMES', label: isRtl ? '⚠️ تضارب أرقام الهواتف (24h)' : 'Phone Conflicts' },
           { key: 'CHAIN_LINKED_RECOMMENDATION', label: isRtl ? '🔗 سلاسل الترشيح الشبكية' : 'Referral Chains' }
         ].map((f) => (
@@ -429,6 +434,7 @@ export default function AdminNotifications() {
             const isUnread = notif.status === 'unread';
             const isConflict = notif.type === 'PHONE_CONFLICT_DIFFERENT_NAMES';
             const isChain = notif.type === 'CHAIN_LINKED_RECOMMENDATION';
+            const isInstaPay = notif.type === 'INSTAPAY_PAYMENT_CLICK';
             const isExpanded = Boolean(expandedCards[notif._id]);
             const isResolving = Boolean(actionLoading[notif._id]);
             const resolution = notif.data?.resolution;
@@ -483,11 +489,11 @@ export default function AdminNotifications() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      background: isConflict ? '#fef3c7' : isChain ? '#e0e7ff' : '#f4f4f5',
-                      color: isConflict ? '#b45309' : isChain ? '#4338ca' : '#27272a'
+                      background: isConflict ? '#fef3c7' : isChain ? '#e0e7ff' : isInstaPay ? '#f5f3ff' : '#f4f4f5',
+                      color: isConflict ? '#b45309' : isChain ? '#4338ca' : isInstaPay ? '#6d28d9' : '#27272a'
                     }}
                   >
-                    {isConflict ? <AlertTriangle size={24} /> : isChain ? <LinkIcon size={24} /> : <Bell size={24} />}
+                    {isConflict ? <AlertTriangle size={24} /> : isChain ? <LinkIcon size={24} /> : isInstaPay ? <CreditCard size={24} /> : <Bell size={24} />}
                   </div>
 
                   <div style={{ flex: 1, minWidth: '240px' }}>
@@ -498,15 +504,17 @@ export default function AdminNotifications() {
                           fontWeight: 800,
                           padding: '0.2rem 0.6rem',
                           borderRadius: '6px',
-                          background: isConflict ? '#fffbeb' : isChain ? '#eef2ff' : '#f4f4f5',
-                          color: isConflict ? '#b45309' : isChain ? '#4338ca' : '#52525b',
-                          border: isConflict ? '1px solid #fde68a' : isChain ? '1px solid #c7d2fe' : '1px solid #e4e4e7'
+                          background: isConflict ? '#fffbeb' : isChain ? '#eef2ff' : isInstaPay ? '#f5f3ff' : '#f4f4f5',
+                          color: isConflict ? '#b45309' : isChain ? '#4338ca' : isInstaPay ? '#6d28d9' : '#52525b',
+                          border: isConflict ? '1px solid #fde68a' : isChain ? '1px solid #c7d2fe' : isInstaPay ? '1px solid #ddd6fe' : '1px solid #e4e4e7'
                         }}
                       >
                         {isConflict
                           ? isRtl ? '⚠️ تضارب هاتف (24 ساعة)' : 'Phone Conflict (24h)'
                           : isChain
                           ? isRtl ? '🔗 ارتباط شبكي' : 'Referral Chain'
+                          : isInstaPay
+                          ? isRtl ? '💳 نقرة دفع إنستا باي' : 'InstaPay Click'
                           : isRtl ? 'إشعار إداري' : 'System Notice'}
                       </span>
 
@@ -904,6 +912,128 @@ export default function AdminNotifications() {
                   </div>
                 )}
 
+                {/* ========================================================= */}
+                {/* CASE 3 DETAIL: InstaPay Payment Link Click Details       */}
+                {/* ========================================================= */}
+                {isInstaPay && notif.data?.instapayClick && (() => {
+                  const ip = notif.data.instapayClick;
+                  const waClean = String(ip.phone || '').replace(/\D/g, '').replace(/^20?/, '');
+                  return (
+                    <div
+                      style={{
+                        marginTop: '1.15rem',
+                        background: '#f5f3ff',
+                        border: '1.5px solid #ddd6fe',
+                        borderRadius: '12px',
+                        padding: '1.1rem'
+                      }}
+                    >
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '0.75rem', marginBottom: '0.9rem' }}>
+                        <div style={{ background: '#fff', borderRadius: '9px', padding: '0.7rem 0.85rem', border: '1px solid #e9d5ff' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6b21a8', marginBottom: 3 }}>
+                            {isRtl ? 'اسم الشركة / الحساب' : 'Company / Account'}
+                          </div>
+                          <div style={{ fontWeight: 900, color: '#09090b', fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <Building2 size={14} color="#6d28d9" />
+                            <span>{ip.companyName || '—'}</span>
+                          </div>
+                          {ip.contactPerson && (
+                            <div style={{ fontSize: '0.78rem', color: '#52525b', marginTop: 2 }}>{ip.contactPerson}</div>
+                          )}
+                        </div>
+
+                        <div style={{ background: '#fff', borderRadius: '9px', padding: '0.7rem 0.85rem', border: '1px solid #e9d5ff' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6b21a8', marginBottom: 3 }}>
+                            {isRtl ? 'بيانات التواصل' : 'Contact Info'}
+                          </div>
+                          {ip.phone && (
+                            <div dir="ltr" style={{ fontSize: '0.82rem', fontWeight: 800, color: '#09090b', display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <Phone size={12} /> {ip.phone}
+                            </div>
+                          )}
+                          {ip.email && (
+                            <div dir="ltr" style={{ fontSize: '0.76rem', color: '#52525b', marginTop: 2, wordBreak: 'break-all' }}>
+                              <Mail size={11} style={{ display: 'inline', marginInlineEnd: 3 }} /> {ip.email}
+                            </div>
+                          )}
+                        </div>
+
+                        <div style={{ background: '#fff', borderRadius: '9px', padding: '0.7rem 0.85rem', border: '1px solid #e9d5ff' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6b21a8', marginBottom: 3 }}>
+                            {isRtl ? 'الباقة المطلوبة' : 'Requested Plan'}
+                          </div>
+                          <div style={{ fontWeight: 900, color: '#09090b', fontSize: '0.92rem' }}>
+                            {ip.requestedPlan
+                              ? (ip.requestedPlan === 'Platinum' ? 'البلاتينية (Platinum)' : ip.requestedPlan === 'Gold' ? 'الذهبية (Gold)' : 'الأساسية (Basic)')
+                              : (isRtl ? 'دفع مباشر (عام)' : 'Direct Payment')}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#52525b', marginTop: 2 }}>
+                            {ip.billingMonths ? `${ip.billingMonths} ${isRtl ? (ip.billingMonths === 1 ? 'شهر' : 'أشهر') : 'mo'}` : ''}
+                            {ip.amountEgp ? ` • ${Number(ip.amountEgp).toLocaleString('en-US')} ${isRtl ? 'ج.م' : 'EGP'}` : ''}
+                          </div>
+                        </div>
+
+                        <div style={{ background: '#fff', borderRadius: '9px', padding: '0.7rem 0.85rem', border: '1px solid #e9d5ff' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6b21a8', marginBottom: 3 }}>
+                            {isRtl ? 'حالة الاشتراك الحالية' : 'Current Status'}
+                          </div>
+                          <div style={{ fontWeight: 800, color: '#09090b', fontSize: '0.84rem' }}>
+                            {ip.currentPlan || (isRtl ? 'بدون باقة' : 'None')} ({ip.currentStatus || 'inactive'})
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: '#71717a', marginTop: 2 }}>
+                            {ip.governorate || ''} {ip.area ? `• ${ip.area}` : ''} {ip.ip ? `• IP: ${ip.ip}` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                        {ip.companyId && (
+                          <a
+                            href={`/admin/companies/${ip.companyId}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0.45rem 0.9rem',
+                              borderRadius: '8px',
+                              background: '#09090b',
+                              color: '#fff',
+                              fontSize: '0.8rem',
+                              fontWeight: 800,
+                              textDecoration: 'none'
+                            }}
+                          >
+                            <Building2 size={14} />
+                            {isRtl ? 'فتح ملف الشركة لتفعيل الباقة' : 'Open Company Profile'}
+                          </a>
+                        )}
+                        {ip.phone && (
+                          <a
+                            href={`https://wa.me/2${waClean}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0.45rem 0.9rem',
+                              borderRadius: '8px',
+                              background: '#16a34a',
+                              color: '#fff',
+                              fontSize: '0.8rem',
+                              fontWeight: 800,
+                              textDecoration: 'none'
+                            }}
+                          >
+                            <MessageCircle size={14} />
+                            {isRtl ? 'تواصل واتساب مع الشركة' : 'WhatsApp Company'}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Card Bottom Actions */}
                 <div
                   style={{
@@ -1017,6 +1147,7 @@ export default function AdminNotifications() {
               <Pagination
                 currentPage={page}
                 totalPages={totalPages}
+                total={total}
                 onPageChange={(newPage) => fetchNotifications(newPage)}
               />
             </div>

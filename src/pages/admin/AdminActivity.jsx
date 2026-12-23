@@ -39,7 +39,7 @@ export default function AdminActivity() {
       .then((res) => {
         setLogs(res.data?.data || [])
         setTotal(res.data?.pagination?.total || 0)
-        setTotalPages(res.data?.pagination?.totalPages || 1)
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1)
         setPage(targetPage)
       })
       .catch((err) => {
@@ -203,7 +203,7 @@ export default function AdminActivity() {
 
         {totalPages > 1 && (
           <div style={{ padding: '1rem', borderTop: '1px solid #f4f4f5' }}>
-            <Pagination currentPage={page} totalPages={totalPages} onPageChange={(p) => fetchLogs(p)} />
+            <Pagination currentPage={page} totalPages={totalPages} total={total} onPageChange={(p) => fetchLogs(p)} />
           </div>
         )}
       </div>

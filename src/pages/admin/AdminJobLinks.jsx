@@ -28,6 +28,7 @@ import { jobPostLinkApi } from '../../api/jobPostLink.api'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import ConfirmModal from '../../components/modals/ConfirmModal'
 import EmptyState from '../../components/ui/EmptyState'
+import Pagination from '../../components/ui/Pagination'
 
 function daysRemaining(expiresAt) {
   if (!expiresAt) return 0
@@ -89,6 +90,9 @@ export default function AdminJobLinks() {
   const [links, setLinks] = useState([])
   const [loadingLinks, setLoadingLinks] = useState(false)
   const [linksSearch, setLinksSearch] = useState('')
+  const [linksPage, setLinksPage] = useState(1)
+  const [linksTotalPages, setLinksTotalPages] = useState(1)
+  const [linksTotal, setLinksTotal] = useState(0)
   const [editingLink, setEditingLink] = useState(null)
   const [editTitleInput, setEditTitleInput] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
@@ -113,10 +117,15 @@ export default function AdminJobLinks() {
     })
   }
 
-  const fetchLinks = useCallback(() => {
+  const fetchLinks = useCallback((targetPage = 1) => {
     setLoadingLinks(true)
-    jobPostLinkApi.list({ search: linksSearch, limit: 50 })
-      .then(res => setLinks(res.data?.data || []))
+    jobPostLinkApi.list({ search: linksSearch, page: targetPage, limit: 25 })
+      .then(res => {
+        setLinks(res.data?.data || [])
+        setLinksTotal(res.data?.pagination?.total || 0)
+        setLinksTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1)
+        setLinksPage(targetPage)
+      })
       .catch(err => showToast(err.response?.data?.message || (isRtl ? 'فشل تحميل الروابط' : 'Failed to load links'), 'error'))
       .finally(() => setLoadingLinks(false))
   }, [linksSearch, isRtl, showToast])
@@ -130,7 +139,7 @@ export default function AdminJobLinks() {
   }, [validSearch, isRtl, showToast])
 
   useEffect(() => {
-    if (activeTab === 'links') fetchLinks()
+    if (activeTab === 'links') fetchLinks(1)
   }, [activeTab, fetchLinks])
 
   useEffect(() => {
@@ -678,7 +687,7 @@ export default function AdminJobLinks() {
                   onChange={(e) => setLinksSearch(e.target.value)}
                 />
               </div>
-              <button type="button" onClick={fetchLinks} className="btn btn-outline btn-sm" style={{ fontWeight: 700 }}>
+              <button type="button" onClick={() => fetchLinks(linksPage)} className="btn btn-outline btn-sm" style={{ fontWeight: 700 }}>
                 <RefreshCw size={14} className={loadingLinks ? 'spin' : ''} />
                 {isRtl ? 'تحديث' : 'Refresh'}
               </button>
@@ -799,6 +808,16 @@ export default function AdminJobLinks() {
                     </div>
                   )
                 })}
+                {linksTotalPages > 1 && (
+                  <div className="card" style={{ padding: '0.5rem 1rem' }}>
+                    <Pagination
+                      currentPage={linksPage}
+                      totalPages={linksTotalPages}
+                      total={linksTotal}
+                      onPageChange={(p) => fetchLinks(p)}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

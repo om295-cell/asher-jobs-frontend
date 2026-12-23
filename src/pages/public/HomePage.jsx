@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { statsApi } from '../../api/stats.api'
 import { jobsApi } from '../../api/jobs.api'
+import RollingStatCounter from '../../components/ui/RollingStatCounter'
 
 // 14 existing valid landscape videos for desktop/tablet (excluding missing 4 & 6)
 const HERO_VIDEOS = [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((i) => `/hero-videos/${i}.mp4`)
@@ -160,8 +161,7 @@ export default function HomePage() {
   const [stats, setStats] = useState({
     candidates: null,
     companies: null,
-    visitors: null,
-    loading: true
+    visitors: null
   })
   const visitRecordedRef = useRef(false)
   const [categories, setCategories] = useState([])
@@ -178,6 +178,8 @@ export default function HomePage() {
 
   useEffect(() => {
     let isMounted = true;
+    let retryTimer = null;
+    let visitRetryTimer = null;
 
     // Clean up any old cached visitor session/storage
     try {
@@ -185,45 +187,91 @@ export default function HomePage() {
       sessionStorage.removeItem('asher_visit_session');
     } catch (e) {}
 
-    // 1. Record visit on every visit / reload
-    if (!visitRecordedRef.current) {
-      visitRecordedRef.current = true;
+    // 1. Record visit on every visit / reload (retry once if cold-start DB fails)
+    const sendVisit = (attempt = 0) => {
       statsApi.recordVisit()
         .then((res) => {
-          if (isMounted && res?.data?.data?.visitors !== undefined) {
+          const v = res?.data?.data?.visitors;
+          if (isMounted && typeof v === 'number' && v > 0) {
             setStats((prev) => ({
               ...prev,
-              visitors: res.data.data.visitors
+              visitors: prev.visitors !== null ? Math.max(prev.visitors, v) : v
             }));
+          } else if (isMounted && attempt < 2) {
+            visitRetryTimer = setTimeout(() => sendVisit(attempt + 1), 2500);
           }
         })
-        .catch((err) => {
-          console.error('Failed to record visit', err);
+        .catch(() => {
+          if (isMounted && attempt < 2) {
+            visitRetryTimer = setTimeout(() => sendVisit(attempt + 1), 2500);
+          }
         });
+    };
+
+    if (!visitRecordedRef.current) {
+      visitRecordedRef.current = true;
+      sendVisit(0);
     }
 
-    // 2. Fetch current live platform stats directly from database
-    statsApi.getStats()
-      .then((res) => {
-        if (isMounted && res?.data?.data) {
-          setStats((prev) => ({
-            candidates: res.data.data.candidates ?? 0,
-            companies: res.data.data.companies ?? 0,
-            visitors: prev.visitors !== null
-              ? Math.max(prev.visitors, res.data.data.visitors ?? 0)
-              : (res.data.data.visitors ?? 0),
-            loading: false
-          }));
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load stats', err);
-        if (isMounted) {
-          setStats((prev) => ({ ...prev, loading: false }));
-        }
-      });
+    // 2. Fetch real live stats with automatic retry on transient cold-start/0 responses.
+    //    Counters keep rolling continuously until real numbers arrive.
+    const MAX_RETRIES = 6;
+    const loadStats = (attempt = 0) => {
+      statsApi.getStats()
+        .then((res) => {
+          if (!isMounted) return;
+          const data = res?.data?.data;
+          if (!data) {
+            if (attempt < MAX_RETRIES) {
+              retryTimer = setTimeout(() => loadStats(attempt + 1), Math.min(1200 * (attempt + 1), 5000));
+            }
+            return;
+          }
 
-    return () => { isMounted = false };
+          const cand = typeof data.candidates === 'number' ? data.candidates : null;
+          const comp = typeof data.companies === 'number' ? data.companies : null;
+          const vis = typeof data.visitors === 'number' ? data.visitors : null;
+          const isFinalAttempt = attempt >= MAX_RETRIES;
+          const acceptZero = isFinalAttempt && data.dbConnected === true && data.ready === true;
+
+          setStats((prev) => ({
+            candidates:
+              cand !== null && (cand > 0 || acceptZero)
+                ? (prev.candidates !== null && cand === 0 ? prev.candidates : cand)
+                : prev.candidates,
+            companies:
+              comp !== null && (comp > 0 || acceptZero)
+                ? (prev.companies !== null && comp === 0 ? prev.companies : comp)
+                : prev.companies,
+            visitors:
+              vis !== null && (vis > 0 || acceptZero)
+                ? (prev.visitors !== null ? Math.max(prev.visitors, vis) : vis)
+                : prev.visitors
+          }));
+
+          const missingAny =
+            !(cand !== null && (cand > 0 || acceptZero)) ||
+            !(comp !== null && (comp > 0 || acceptZero)) ||
+            !(vis !== null && (vis > 0 || acceptZero));
+
+          if (missingAny && attempt < MAX_RETRIES) {
+            retryTimer = setTimeout(() => loadStats(attempt + 1), Math.min(1200 * (attempt + 1), 5000));
+          }
+        })
+        .catch(() => {
+          if (isMounted && attempt < MAX_RETRIES) {
+            retryTimer = setTimeout(() => loadStats(attempt + 1), Math.min(1200 * (attempt + 1), 5000));
+          }
+        });
+    };
+
+    loadStats(0);
+
+    return () => {
+      isMounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      if (visitRetryTimer) clearTimeout(visitRetryTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -430,26 +478,37 @@ export default function HomePage() {
             {[
               {
                 label: isRtl ? 'مرشح مسجّل' : 'Registered Candidates',
-                value: stats.loading ? '...' : (stats.candidates ?? 0).toLocaleString(),
+                value: stats.candidates,
+                step: 47,
+                intervalMs: 45,
+                wrapAt: 9999,
                 icon: Users
               },
               {
                 label: isRtl ? 'شركة ومصنع' : 'Companies & Factories',
-                value: stats.loading ? '...' : (stats.companies ?? 0).toLocaleString(),
+                value: stats.companies,
+                step: 1,
+                intervalMs: 70,
+                wrapAt: 99,
                 icon: Building2
               },
               {
                 label: isRtl ? 'زائر للموقع' : 'Website Visitors',
-                value: stats.loading ? '...' : (stats.visitors ?? 0).toLocaleString(),
+                value: stats.visitors,
+                step: 23,
+                intervalMs: 45,
+                wrapAt: 4999,
                 icon: Eye
               },
-            ].map(({ label, value, icon: Icon }) => (
+            ].map(({ label, value, step, intervalMs, wrapAt, icon: Icon }) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{ width: 42, height: 42, borderRadius: '10px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', flexShrink: 0 }}>
                   <Icon size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>{value}</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+                    <RollingStatCounter value={value} step={step} intervalMs={intervalMs} wrapAt={wrapAt} />
+                  </div>
                   <div style={{ fontSize: '0.8125rem', color: '#71717a' }}>{label}</div>
                 </div>
               </div>

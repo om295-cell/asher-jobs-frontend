@@ -105,7 +105,7 @@ export default function AdminCandidates() {
       .then(res => {
         setCandidates(res.data?.data || [])
         setTotal(res.data?.pagination?.total || 0)
-        setTotalPages(res.data?.pagination?.totalPages || 1)
+        setTotalPages(res.data?.pagination?.totalPages || res.data?.pagination?.pages || 1)
         setPage(targetPage)
       })
       .catch(err => {
@@ -549,6 +549,7 @@ export default function AdminCandidates() {
               <Pagination
                 currentPage={page}
                 totalPages={totalPages}
+                total={total}
                 onPageChange={(p) => fetchCandidates(p)}
               />
             </div>

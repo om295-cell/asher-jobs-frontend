@@ -35,6 +35,7 @@ export default function Navbar() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminMoreOpen, setAdminMoreOpen] = useState(false);
+  const [adminSearchOpen, setAdminSearchOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
 
   const isAdmin = isAuthenticated && role === 'admin';
@@ -59,18 +60,22 @@ export default function Navbar() {
   useEffect(() => {
     setMobileMenuOpen(false);
     setAdminMoreOpen(false);
+    setAdminSearchOpen(false);
   }, [location.pathname]);
 
-  // Close admin "More" dropdown when clicking outside
+  // Close admin dropdowns when clicking outside
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (adminMoreOpen && !e.target.closest?.('.admin-more-dropdown')) {
         setAdminMoreOpen(false);
       }
+      if (adminSearchOpen && !e.target.closest?.('.admin-search-dropdown')) {
+        setAdminSearchOpen(false);
+      }
     };
     document.addEventListener('click', handleOutsideClick);
     return () => document.removeEventListener('click', handleOutsideClick);
-  }, [adminMoreOpen]);
+  }, [adminMoreOpen, adminSearchOpen]);
 
   return (
     <header
@@ -165,26 +170,115 @@ export default function Navbar() {
               <span>{isRtl ? 'لوحة التحكم' : 'Dashboard'}</span>
             </Link>
 
-            <Link
-              to="/admin/search"
-              style={{
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                color: location.pathname.startsWith('/admin/search') ? '#ffffff' : '#000000',
-                background: location.pathname.startsWith('/admin/search') ? '#000000' : '#f4f4f5',
-                padding: '0.35rem 0.65rem',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                textDecoration: 'none',
-                border: '1px solid #e4e4e7',
-                transition: 'all 0.15s'
-              }}
-            >
-              <Search size={15} />
-              <span>{isRtl ? 'بحث' : 'Search'}</span>
-            </Link>
+            <div className="admin-search-dropdown" style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAdminSearchOpen((prev) => !prev);
+                  setAdminMoreOpen(false);
+                }}
+                className="btn"
+                style={{
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  color: ['/admin/search', '/admin/cart', '/admin/browse'].some((p) => location.pathname.startsWith(p)) ? '#ffffff' : '#000000',
+                  background: ['/admin/search', '/admin/cart', '/admin/browse'].some((p) => location.pathname.startsWith(p)) ? '#000000' : '#f4f4f5',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  border: '1px solid #e4e4e7',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s'
+                }}
+              >
+                <Search size={15} />
+                <span>{isRtl ? 'بحث' : 'Search'}</span>
+                <ChevronDown size={13} style={{ transform: adminSearchOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+              </button>
+
+              {adminSearchOpen && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    [isRtl ? 'right' : 'left']: 0,
+                    background: '#ffffff',
+                    border: '1px solid #e4e4e7',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
+                    minWidth: '190px',
+                    padding: '0.35rem',
+                    zIndex: 150,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem',
+                    textAlign: isRtl ? 'right' : 'left'
+                  }}
+                >
+                  <Link
+                    to="/admin/search"
+                    onClick={() => setAdminSearchOpen(false)}
+                    style={{
+                      padding: '0.5rem 0.65rem',
+                      fontSize: '0.8125rem',
+                      fontWeight: 700,
+                      color: '#000000',
+                      borderRadius: '5px',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      background: isActive('/admin/search') ? '#f4f4f5' : 'transparent'
+                    }}
+                  >
+                    <Search size={15} />
+                    <span>{t('navFindCandidates')}</span>
+                  </Link>
+                  <Link
+                    to="/admin/cart"
+                    onClick={() => setAdminSearchOpen(false)}
+                    style={{
+                      padding: '0.5rem 0.65rem',
+                      fontSize: '0.8125rem',
+                      fontWeight: 700,
+                      color: '#000000',
+                      borderRadius: '5px',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      background: isActive('/admin/cart') ? '#f4f4f5' : 'transparent'
+                    }}
+                  >
+                    <ShoppingCart size={15} />
+                    <span>{isRtl ? 'سلة المرشحين' : 'Cart'}</span>
+                  </Link>
+                  <Link
+                    to="/admin/browse"
+                    onClick={() => setAdminSearchOpen(false)}
+                    style={{
+                      padding: '0.5rem 0.65rem',
+                      fontSize: '0.8125rem',
+                      fontWeight: 700,
+                      color: '#4338ca',
+                      borderRadius: '5px',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      background: isActive('/admin/browse') ? '#f4f4f5' : 'transparent'
+                    }}
+                  >
+                    <Sparkles size={15} />
+                    <span>{isRtl ? 'تصفح VIP' : 'VIP Browse'}</span>
+                  </Link>
+                </div>
+              )}
+            </div>
 
             <Link
               to="/admin/candidates"
@@ -792,9 +886,17 @@ export default function Navbar() {
                   <LayoutDashboard size={16} />
                   <span>{isRtl ? 'لوحة التحكم' : 'Dashboard'}</span>
                 </Link>
-                <Link to="/admin/search" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 800, color: location.pathname.startsWith('/admin/search') ? '#ffffff' : '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/search') ? '#000000' : '#f4f4f5' }}>
+                <Link to="/admin/search" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: isActive('/admin/search') ? '#f4f4f5' : 'transparent' }}>
                   <Search size={16} />
-                  <span>{isRtl ? 'البحث الشامل في المرشحين' : 'Search Candidates'}</span>
+                  <span>{t('navFindCandidates')}</span>
+                </Link>
+                <Link to="/admin/cart" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: isActive('/admin/cart') ? '#f4f4f5' : 'transparent' }}>
+                  <ShoppingCart size={16} />
+                  <span>{isRtl ? 'سلة المرشحين' : 'Candidate Cart'}</span>
+                </Link>
+                <Link to="/admin/browse" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#4338ca', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: isActive('/admin/browse') ? '#f4f4f5' : 'transparent' }}>
+                  <Sparkles size={16} />
+                  <span>{isRtl ? 'تصفح VIP' : 'VIP Browse'}</span>
                 </Link>
                 <Link to="/admin/notifications" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: location.pathname.startsWith('/admin/notifications') ? '#f4f4f5' : 'transparent' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

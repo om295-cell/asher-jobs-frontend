@@ -346,6 +346,11 @@ export default function AdminRecommendations() {
                     <tr key={req._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '0.85rem 1rem', fontWeight: 800, fontFamily: 'monospace', fontSize: '0.95rem' }}>
                         <div>{req.requestNumber}</div>
+                        {(req.source === 'whatsapp_quick_apply' || req.isSingleApplication) && (
+                          <span style={{ fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontWeight: 800, display: 'inline-block', marginTop: '0.2rem' }}>
+                            {isRtl ? '⚡ تقديم سريع (واتساب)' : 'Quick Apply'}
+                          </span>
+                        )}
                         {req.isChainLinked && (
                           <span style={{ fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '4px', background: '#e0e7ff', color: '#4338ca', fontWeight: 800, display: 'inline-block', marginTop: '0.2rem' }}>
                             {isRtl ? '🔗 سلسلة ترشيح' : 'Referral Chain'}

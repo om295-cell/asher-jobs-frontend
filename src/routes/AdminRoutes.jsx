@@ -19,6 +19,7 @@ import AdminRequests from '../pages/admin/AdminRequests'
 import AdminRequestDetail from '../pages/admin/AdminRequestDetail'
 import AdminRecommendations from '../pages/admin/AdminRecommendations'
 import AdminNotifications from '../pages/admin/AdminNotifications'
+import AdminJobLinks from '../pages/admin/AdminJobLinks'
 
 const AR = ({ children }) => (
   <ProtectedRoute roles={['admin']}>{children}</ProtectedRoute>
@@ -42,6 +43,7 @@ export default function AdminRoutes() {
       <Route path="/admin/recruitment-requests"      element={<AdminLayout><AR><AdminRequests /></AR></AdminLayout>} />
       <Route path="/admin/recruitment-requests/:id"  element={<AdminLayout><AR><AdminRequestDetail /></AR></AdminLayout>} />
       <Route path="/admin/recommendations"           element={<AdminLayout><AR><AdminRecommendations /></AR></AdminLayout>} />
+      <Route path="/admin/job-links"                 element={<AdminLayout><AR><AdminJobLinks /></AR></AdminLayout>} />
       <Route path="/admin/activity"                  element={<AdminLayout><AR><AdminActivity /></AR></AdminLayout>} />
       <Route path="/admin/settings"                  element={<AdminLayout><AR><AdminSettings /></AR></AdminLayout>} />
     </>

@@ -158,7 +158,7 @@ export default function AdminNotifications() {
   };
 
   return (
-    <div className="container" style={{ padding: '2rem 1rem 5rem', maxWidth: '1280px' }}>
+    <div className="admin-page-shell">
       {/* Top Header */}
       <div
         style={{

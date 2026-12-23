@@ -118,7 +118,7 @@ export default function AdminRecommendations() {
   };
 
   return (
-    <div className="container" style={{ padding: '2rem 1rem 4rem' }}>
+    <div className="admin-page-shell">
       {/* Title */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
@@ -148,7 +148,7 @@ export default function AdminRecommendations() {
             cursor: 'pointer'
           }}
         >
-          <RefreshCw size={15} />
+          <RefreshCw size={15} className={loading ? 'spin' : ''} />
           {isRtl ? 'تحديث البيانات' : 'Refresh'}
         </button>
       </div>

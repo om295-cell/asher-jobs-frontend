@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useState, useMemo } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { useToast } from '../../context/ToastContext'
 import { adminApi } from '../../api/admin.api'
@@ -11,7 +10,9 @@ import {
   CheckCircle,
   XCircle,
   Save,
-  X
+  X,
+  Search,
+  RefreshCw
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import ConfirmModal from '../../components/modals/ConfirmModal'
@@ -23,6 +24,27 @@ export default function AdminCategories() {
 
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+
+  const stats = useMemo(() => {
+    const active = categories.filter(c => c.isActive !== false).length
+    return { total: categories.length, active, inactive: categories.length - active }
+  }, [categories])
+
+  const filteredCategories = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return categories.filter(cat => {
+      if (statusFilter === 'active' && cat.isActive === false) return false
+      if (statusFilter === 'inactive' && cat.isActive !== false) return false
+      if (!q) return true
+      return (
+        (cat.nameAr || '').toLowerCase().includes(q) ||
+        (cat.name || '').toLowerCase().includes(q) ||
+        (cat.description || '').toLowerCase().includes(q)
+      )
+    })
+  }, [categories, search, statusFilter])
 
   // Create / Edit modal
   const [modalOpen, setModalOpen] = useState(false)
@@ -127,23 +149,78 @@ export default function AdminCategories() {
   }
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }}>
-      <div className="container">
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
+      <div className="admin-page-shell">
         {/* Header */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
           <div>
-            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 800, color: 'var(--slate-900)' }}>
+            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 900, color: 'var(--slate-900)', letterSpacing: '-0.02em' }}>
               {isRtl ? 'القطاعات والتخصصات الوظيفية' : 'Job Sectors & Categories'}
             </h1>
-            <p style={{ color: 'var(--slate-500)', fontSize: '0.9375rem', marginTop: '0.25rem' }}>
+            <p style={{ color: 'var(--slate-500)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
               {isRtl ? 'تصنيف المهن لتسهيل الفلترة والبحث للمصانع والباحثين عن عمل' : 'Classify jobs to ease employer search in 10th of Ramadan'}
             </p>
           </div>
 
-          <button onClick={handleOpenCreate} className="btn btn-primary" style={{ fontWeight: 600 }}>
-            <Plus size={18} />
-            {isRtl ? 'إضافة قطاع جديد' : 'New Category'}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={loadCategories}
+              className="btn btn-outline"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, padding: '0.55rem 0.9rem', borderRadius: '10px', background: '#fff' }}
+            >
+              <RefreshCw size={15} className={loading ? 'spin' : ''} />
+              {isRtl ? 'تحديث' : 'Refresh'}
+            </button>
+            <button onClick={handleOpenCreate} className="btn btn-primary" style={{ fontWeight: 800, borderRadius: '10px' }}>
+              <Plus size={18} />
+              {isRtl ? 'إضافة قطاع جديد' : 'New Category'}
+            </button>
+          </div>
+        </div>
+
+        {/* Summary + Search Bar */}
+        <div className="card" style={{ padding: '0.85rem 1rem', marginBottom: '1.15rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+          <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 420 }}>
+            <Search size={16} style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', [isRtl ? 'right' : 'left']: '0.75rem', color: '#71717a', pointerEvents: 'none' }} />
+            <input
+              type="text"
+              className="form-control"
+              style={{ [isRtl ? 'paddingRight' : 'paddingLeft']: '2.25rem', margin: 0 }}
+              placeholder={isRtl ? 'ابحث في القطاعات بالعربي أو الإنجليزي...' : 'Search categories...'}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            {[
+              { id: 'all', label: isRtl ? `الكل (${stats.total})` : `All (${stats.total})` },
+              { id: 'active', label: isRtl ? `مفعّل (${stats.active})` : `Active (${stats.active})` },
+              { id: 'inactive', label: isRtl ? `معطّل (${stats.inactive})` : `Inactive (${stats.inactive})` }
+            ].map(pill => {
+              const active = statusFilter === pill.id
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.id)}
+                  style={{
+                    padding: '0.38rem 0.8rem',
+                    borderRadius: '999px',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    border: active ? '1.5px solid #000' : '1px solid #d4d4d8',
+                    background: active ? '#000' : '#fff',
+                    color: active ? '#fff' : '#3f3f46',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {pill.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         {/* Categories Table */}
@@ -152,11 +229,11 @@ export default function AdminCategories() {
             <div style={{ padding: '3rem' }}>
               <LoadingSpinner />
             </div>
-          ) : categories.length === 0 ? (
+          ) : filteredCategories.length === 0 ? (
             <EmptyState
               icon={Layers}
-              title={isRtl ? 'لا توجد قطاعات مسجلة' : 'No categories found'}
-              description={isRtl ? 'اضغط على زر "إضافة قطاع جديد" للبدء.' : 'Click "New Category" to add one.'}
+              title={isRtl ? 'لا توجد قطاعات مطابقة' : 'No matching categories'}
+              description={search || statusFilter !== 'all' ? (isRtl ? 'جرب تغيير نص البحث أو الفلتر.' : 'Try adjusting your search or filter.') : (isRtl ? 'اضغط على زر "إضافة قطاع جديد" للبدء.' : 'Click "New Category" to add one.')}
             />
           ) : (
             <div className="table-responsive">
@@ -181,7 +258,7 @@ export default function AdminCategories() {
                   </tr>
                 </thead>
                 <tbody>
-                  {categories.map((cat) => (
+                  {filteredCategories.map((cat) => (
                     <tr key={cat._id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.875rem 1rem', fontWeight: 700, color: 'var(--slate-900)' }}>
                         {cat.nameAr}
@@ -286,15 +363,18 @@ export default function AdminCategories() {
                 />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                <input
-                  type="checkbox"
-                  id="isActiveCat"
-                  checked={form.isActive}
-                  onChange={(e) => setForm(prev => ({ ...prev, isActive: e.target.checked }))}
-                />
-                <label htmlFor="isActiveCat" style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--slate-800)', cursor: 'pointer' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1.5rem', padding: '0.75rem 0.9rem', background: '#fafafa', borderRadius: '10px', border: '1px solid #e4e4e7' }}>
+                <label htmlFor="isActiveCat" style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--slate-800)', cursor: 'pointer' }}>
                   {isRtl ? 'مفعّل ويظهر في خيارات التسجيل والبحث' : 'Active and available in filters'}
+                </label>
+                <label className="admin-switch">
+                  <input
+                    type="checkbox"
+                    id="isActiveCat"
+                    checked={form.isActive}
+                    onChange={(e) => setForm(prev => ({ ...prev, isActive: e.target.checked }))}
+                  />
+                  <span className="admin-switch-track" />
                 </label>
               </div>
 

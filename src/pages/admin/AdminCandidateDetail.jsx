@@ -148,8 +148,8 @@ export default function AdminCandidateDetail() {
   }
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }}>
-      <div className="container" style={{ maxWidth: 900 }}>
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
+      <div className="admin-page-shell" style={{ maxWidth: 960 }}>
         {/* Back Link */}
         <Link
           to="/admin/candidates"

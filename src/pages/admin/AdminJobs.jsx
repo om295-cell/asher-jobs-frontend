@@ -327,8 +327,8 @@ export default function AdminJobs() {
   const pendingSuggestionsCount = suggestions.filter(s => s.status === 'Pending').length;
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }}>
-      <div className="container">
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
+      <div className="admin-page-shell">
         {/* Header */}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
           <div>

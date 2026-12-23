@@ -538,3 +538,317 @@ button, input, select, textarea {
   animation: heroTickerFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   Super Admin Smart Ecosystem Shell
+   ───────────────────────────────────────────────────────────── */
+.admin-shell {
+  min-height: 100vh;
+  display: flex;
+  background-color: #fafafa;
+}
+
+.admin-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-inline-end: 1.5px solid #e4e4e7;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 120;
+  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-sidebar.collapsed {
+  width: 76px;
+}
+
+.admin-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 0.65rem;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.56rem 0.72rem;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #3f3f46;
+  text-decoration: none;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.admin-nav-link:hover {
+  background: #f4f4f5;
+  color: #000000;
+}
+
+.admin-nav-link.active {
+  background: #000000;
+  color: #ffffff;
+}
+
+.admin-nav-link.active .admin-nav-badge {
+  background: #ffffff;
+  color: #000000;
+}
+
+.admin-nav-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #ffffff;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.admin-nav-badge-neutral {
+  background: #f4f4f5;
+  color: #18181b;
+  border: 1px solid #e4e4e7;
+}
+
+.admin-main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  height: 64px;
+  background: #ffffff;
+  border-bottom: 1.5px solid #e4e4e7;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1.25rem;
+}
+
+.admin-cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid #d4d4d8;
+  background: #fafafa;
+  color: #52525b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 220px;
+  justify-content: space-between;
+  transition: all 0.14s ease;
+}
+
+.admin-cmd-trigger:hover {
+  border-color: #000000;
+  background: #ffffff;
+  color: #000000;
+}
+
+.admin-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.08rem 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-family: 'Inter', monospace;
+  border-radius: 5px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #27272a;
+  line-height: 1.2;
+}
+
+.admin-mobile-menu-btn {
+  display: none;
+}
+
+.admin-drawer-overlay {
+  display: none;
+}
+
+.admin-eco-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-eco-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+  border-color: #000000;
+}
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 270px !important;
+    transform: translateX(-110%);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  [dir="rtl"] .admin-sidebar {
+    transform: translateX(110%);
+    right: 0;
+    left: auto;
+  }
+  [dir="ltr"] .admin-sidebar {
+    left: 0;
+    right: auto;
+  }
+  .admin-sidebar.mobile-open {
+    transform: translateX(0) !important;
+  }
+  .admin-drawer-overlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 115;
+  }
+  .admin-mobile-menu-btn {
+    display: inline-flex;
+  }
+  .admin-collapse-btn {
+    display: none !important;
+  }
+  .admin-cmd-trigger {
+    min-width: auto;
+  }
+  .admin-cmd-label,
+  .admin-cmd-shortcut {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-topbar {
+    padding: 0 0.75rem;
+    height: 58px;
+  }
+  .admin-topbar-hide-sm {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   Admin Ecosystem Helpers (spin, switches, page shell)
+   ============================================================ */
+@keyframes admin-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: admin-spin 0.8s linear infinite;
+}
+
+.admin-page-shell {
+  padding: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 2.5vw, 1.75rem) 3.5rem;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.admin-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.admin-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.admin-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #d4d4d8;
+  transition: background 0.18s ease;
+}
+
+.admin-switch-track::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-switch input:checked + .admin-switch-track {
+  background: #000000;
+}
+
+.admin-switch input:checked + .admin-switch-track::before {
+  transform: translateX(20px);
+}
+
+.admin-switch input:focus-visible + .admin-switch-track {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+.admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: #3f3f46;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.admin-icon-btn:hover {
+  border-color: #000000;
+  background: #000000;
+  color: #ffffff;
+}
+
+
+

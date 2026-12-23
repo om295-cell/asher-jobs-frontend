@@ -7,17 +7,17 @@ import { jobsApi } from '../../api/jobs.api'
 import {
   Users,
   Search,
-  Filter,
   Eye,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Phone,
-  Briefcase,
-  MapPin,
-  CheckCircle2,
-  XCircle,
-  FileSpreadsheet
+  FileSpreadsheet,
+  X,
+  Copy,
+  Check,
+  MessageCircle,
+  RefreshCw
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -47,9 +47,35 @@ export default function AdminCandidates() {
   const [jobId, setJobId] = useState(searchParams.get('jobId') || '')
 
   // Modal actions
-  const [selectedCandidate, setSelectedCandidate] = useState(null)
   const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', action: null })
   const [importModalOpen, setImportModalOpen] = useState(searchParams.get('import') === 'true')
+  const [copiedPhoneId, setCopiedPhoneId] = useState(null)
+
+  const handleCopyPhone = (cand) => {
+    if (!cand.phone) return
+    navigator.clipboard?.writeText(cand.phone).then(() => {
+      setCopiedPhoneId(cand._id)
+      showToast(isRtl ? 'تم نسخ رقم الهاتف' : 'Phone number copied', 'success')
+      setTimeout(() => setCopiedPhoneId(prev => (prev === cand._id ? null : prev)), 1500)
+    }).catch(() => {})
+  }
+
+  const getAvailabilityStyle = (status) => {
+    switch (status) {
+      case 'Available':
+        return { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' }
+      case 'Contacted':
+        return { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af' }
+      case 'Interviewing':
+        return { bg: '#fef3c7', border: '#fde68a', color: '#92400e' }
+      case 'Hired':
+        return { bg: '#f4f4f5', border: '#d4d4d8', color: '#18181b' }
+      case 'Not Available':
+        return { bg: '#fef2f2', border: '#fecaca', color: '#991b1b' }
+      default:
+        return { bg: '#ffffff', border: '#d4d4d8', color: '#18181b' }
+    }
+  }
 
   useEffect(() => {
     if (searchParams.get('import') === 'true') {
@@ -155,20 +181,30 @@ export default function AdminCandidates() {
   }
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }}>
-      <div className="container">
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
+      <div className="admin-page-shell">
         {/* Header */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
           <div>
-            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 800, color: 'var(--slate-900)' }}>
+            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 900, color: 'var(--slate-900)', letterSpacing: '-0.02em' }}>
               {isRtl ? 'إدارة قاعدة بيانات المرشحين' : 'Candidate Database Management'}
             </h1>
-            <p style={{ color: 'var(--slate-500)', fontSize: '0.9375rem', marginTop: '0.25rem' }}>
-              {isRtl ? `إجمالي المسجلين: ${total} مرشح` : `Total registered: ${total} candidates`}
+            <p style={{ color: 'var(--slate-500)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
+              {isRtl ? `إجمالي المسجلين: ${total.toLocaleString('ar-EG')} مرشح` : `Total registered: ${total.toLocaleString()} candidates`}
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => fetchCandidates(page)}
+              className="btn btn-outline"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, padding: '0.58rem 0.9rem', borderRadius: '10px', background: '#fff' }}
+              title={isRtl ? 'تحديث القائمة' : 'Refresh list'}
+            >
+              <RefreshCw size={15} className={loading ? 'spin' : ''} />
+              {isRtl ? 'تحديث' : 'Refresh'}
+            </button>
             <Link
               to="/admin/search"
               className="btn btn-outline"
@@ -177,14 +213,14 @@ export default function AdminCandidates() {
                 alignItems: 'center',
                 gap: '0.45rem',
                 fontWeight: 800,
-                padding: '0.6rem 1.15rem',
+                padding: '0.58rem 1.05rem',
                 borderRadius: '10px',
                 background: '#ffffff',
                 borderColor: '#000000'
               }}
             >
-              <Search size={17} />
-              {isRtl ? 'البحث الشامل والتصدير' : 'Advanced Search & Export'}
+              <Search size={16} />
+              {isRtl ? 'البحث الشامل (Platinum)' : 'Search (Platinum)'}
             </Link>
             <button
               type="button"
@@ -193,15 +229,14 @@ export default function AdminCandidates() {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.55rem',
+                gap: '0.5rem',
                 fontWeight: 800,
-                padding: '0.6rem 1.25rem',
-                borderRadius: '10px',
-                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.25)'
+                padding: '0.58rem 1.15rem',
+                borderRadius: '10px'
               }}
             >
-              <FileSpreadsheet size={18} />
-              {isRtl ? 'استيراد قاعدة بيانات (Excel)' : 'Import Database (Excel)'}
+              <FileSpreadsheet size={17} />
+              {isRtl ? 'استيراد Excel' : 'Import Excel'}
             </button>
           </div>
         </div>
@@ -367,10 +402,45 @@ export default function AdminCandidates() {
                     return (
                       <tr key={cand._id} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.15s' }}>
                         <td style={{ padding: '0.875rem 1rem' }}>
-                          <div style={{ fontWeight: 700, color: 'var(--slate-900)' }}>{cand.fullName}</div>
-                          <div style={{ color: 'var(--slate-500)', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.15rem' }}>
-                            <Phone size={12} />
-                            <span dir="ltr">{cand.phone}</span>
+                          <Link
+                            to={`/admin/candidates/${cand._id}`}
+                            style={{ fontWeight: 800, color: 'var(--slate-900)', textDecoration: 'none' }}
+                          >
+                            {cand.fullName}
+                          </Link>
+                          <div style={{ color: 'var(--slate-500)', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.25rem', flexWrap: 'wrap' }}>
+                            <span dir="ltr" style={{ fontFamily: "'Inter', monospace", fontWeight: 600, color: '#3f3f46' }}>{cand.phone}</span>
+                            {cand.phone && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                                <button
+                                  type="button"
+                                  className="admin-icon-btn"
+                                  style={{ width: 22, height: 22 }}
+                                  onClick={() => handleCopyPhone(cand)}
+                                  title={isRtl ? 'نسخ الرقم' : 'Copy phone'}
+                                >
+                                  {copiedPhoneId === cand._id ? <Check size={11} /> : <Copy size={11} />}
+                                </button>
+                                <a
+                                  href={`tel:${cand.phone}`}
+                                  className="admin-icon-btn"
+                                  style={{ width: 22, height: 22 }}
+                                  title={isRtl ? 'اتصال مباشر' : 'Call'}
+                                >
+                                  <Phone size={11} />
+                                </a>
+                                <a
+                                  href={`https://wa.me/2${String(cand.phone).replace(/\D/g, '').replace(/^20?/, '')}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="admin-icon-btn"
+                                  style={{ width: 22, height: 22, color: '#15803d', borderColor: '#bbf7d0' }}
+                                  title={isRtl ? 'واتساب' : 'WhatsApp'}
+                                >
+                                  <MessageCircle size={11} />
+                                </a>
+                              </span>
+                            )}
                           </div>
                         </td>
 
@@ -393,21 +463,31 @@ export default function AdminCandidates() {
                         </td>
 
                         <td style={{ padding: '0.875rem 1rem' }}>
-                          <select
-                            style={{
-                              fontSize: '0.8125rem',
-                              padding: '0.25rem 0.5rem',
-                              borderRadius: 'var(--radius-sm)',
-                              border: '1px solid var(--border)',
-                              background: '#fff'
-                            }}
-                            value={cand.availabilityStatus || 'Available'}
-                            onChange={(e) => handleStatusChange(cand._id, e.target.value)}
-                          >
-                            <option value="Available">{isRtl ? 'متاح' : 'Available'}</option>
-                            <option value="Employed">{isRtl ? 'يعمل' : 'Employed'}</option>
-                            <option value="NotLooking">{isRtl ? 'غير مهتم' : 'Not Looking'}</option>
-                          </select>
+                          {(() => {
+                            const st = getAvailabilityStyle(cand.availabilityStatus || 'Available')
+                            return (
+                              <select
+                                style={{
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  padding: '0.3rem 0.55rem',
+                                  borderRadius: '8px',
+                                  border: `1px solid ${st.border}`,
+                                  background: st.bg,
+                                  color: st.color,
+                                  cursor: 'pointer'
+                                }}
+                                value={cand.availabilityStatus || 'Available'}
+                                onChange={(e) => handleStatusChange(cand._id, e.target.value)}
+                              >
+                                <option value="Available">{isRtl ? 'متاح للعمل' : 'Available'}</option>
+                                <option value="Contacted">{isRtl ? 'تم التواصل' : 'Contacted'}</option>
+                                <option value="Interviewing">{isRtl ? 'قيد المقابلة' : 'Interviewing'}</option>
+                                <option value="Hired">{isRtl ? 'تم التوظيف' : 'Hired'}</option>
+                                <option value="Not Available">{isRtl ? 'غير متاح' : 'Not Available'}</option>
+                              </select>
+                            )
+                          })()}
                         </td>
 
                         <td style={{ padding: '0.875rem 1rem' }}>

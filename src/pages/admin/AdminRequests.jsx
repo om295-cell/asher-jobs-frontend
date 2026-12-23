@@ -13,7 +13,8 @@ import {
   Eye,
   Edit,
   Save,
-  X
+  X,
+  RefreshCw
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -84,25 +85,34 @@ export default function AdminRequests() {
   }
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }}>
-      <div className="container">
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
+      <div className="admin-page-shell">
         {/* Header */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
           <div>
-            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 800, color: 'var(--slate-900)' }}>
+            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.625rem)', fontWeight: 900, color: 'var(--slate-900)', letterSpacing: '-0.02em' }}>
               {isRtl ? 'طلبات التوظيف الخاصة بالشركات' : 'Employer Recruitment Requests'}
             </h1>
-            <p style={{ color: 'var(--slate-500)', fontSize: '0.9375rem', marginTop: '0.25rem' }}>
+            <p style={{ color: 'var(--slate-500)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
               {isRtl ? `إجمالي الطلبات المستلمة: ${total} طلب` : `Total requests: ${total}`}
             </p>
           </div>
 
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => fetchRequests(page)}
+              className="btn btn-outline"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, padding: '0.52rem 0.9rem', borderRadius: '10px', background: '#fff' }}
+            >
+              <RefreshCw size={15} className={loading ? 'spin' : ''} />
+              {isRtl ? 'تحديث' : 'Refresh'}
+            </button>
             <select
               className="form-control"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              style={{ minWidth: 160, width: '100%' }}
+              style={{ minWidth: 185, margin: 0 }}
             >
               <option value="">{isRtl ? 'جميع الحالات' : 'All Statuses'}</option>
               <option value="Pending">{isRtl ? 'قيد الانتظار (Pending)' : 'Pending'}</option>

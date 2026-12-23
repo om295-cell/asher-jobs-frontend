@@ -413,8 +413,8 @@ export default function AdminCompanies() {
   };
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3rem', background: 'var(--bg-page)', minHeight: '85vh' }} dir="rtl">
-      <div className="container">
+    <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }} dir="rtl">
+      <div className="admin-page-shell">
 
         {/* ══ Page Header ══ */}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '1.75rem' }}>

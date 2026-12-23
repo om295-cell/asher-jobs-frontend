@@ -103,8 +103,8 @@ export default function AdminRequestDetail() {
   const filters = request.filters || {}
 
   return (
-    <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem) 0 3.5rem', background: '#fafafa', minHeight: '88vh' }}>
-      <div className="container" style={{ maxWidth: '1200px' }}>
+    <div style={{ background: '#fafafa', minHeight: '88vh' }}>
+      <div className="admin-page-shell" style={{ maxWidth: '1240px' }}>
         {/* Back link */}
         <Link
           to="/admin/recruitment-requests"

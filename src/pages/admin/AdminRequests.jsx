@@ -34,7 +34,7 @@ export default function AdminRequests() {
   const [statusFilter, setStatusFilter] = useState('')
 
   // Status edit modal
-  const [statusModal, setStatusModal] = useState({ open: false, req: null, status: 'Fulfilled', notes: '' })
+  const [statusModal, setStatusModal] = useState({ open: false, req: null, status: 'Completed', notes: '' })
   const [saving, setSaving] = useState(false)
 
   const fetchRequests = useCallback((targetPage = 1) => {
@@ -63,7 +63,7 @@ export default function AdminRequests() {
     setStatusModal({
       open: true,
       req,
-      status: req.status || 'Fulfilled',
+      status: req.status || 'Completed',
       notes: req.adminNotes || ''
     })
   }
@@ -74,7 +74,7 @@ export default function AdminRequests() {
       setSaving(true)
       await adminApi.updateRequestStatus(statusModal.req._id, statusModal.status, statusModal.notes)
       showToast(isRtl ? 'تم تحديث حالة طلب التوظيف' : 'Request status updated', 'success')
-      setStatusModal({ open: false, req: null, status: 'Fulfilled', notes: '' })
+      setStatusModal({ open: false, req: null, status: 'Completed', notes: '' })
       fetchRequests(page)
     } catch (err) {
       showToast(err.response?.data?.message || 'Update failed', 'error')
@@ -106,9 +106,10 @@ export default function AdminRequests() {
             >
               <option value="">{isRtl ? 'جميع الحالات' : 'All Statuses'}</option>
               <option value="Pending">{isRtl ? 'قيد الانتظار (Pending)' : 'Pending'}</option>
-              <option value="InProgress">{isRtl ? 'جاري التنفيذ (In Progress)' : 'In Progress'}</option>
-              <option value="Fulfilled">{isRtl ? 'تم التوفير (Fulfilled)' : 'Fulfilled'}</option>
+              <option value="Processing">{isRtl ? 'جاري التنفيذ (Processing)' : 'Processing'}</option>
+              <option value="Completed">{isRtl ? 'مكتمل (Completed)' : 'Completed'}</option>
               <option value="Cancelled">{isRtl ? 'ملغي (Cancelled)' : 'Cancelled'}</option>
+              <option value="Closed">{isRtl ? 'مغلق (Closed)' : 'Closed'}</option>
             </select>
           </div>
         </div>
@@ -194,13 +195,21 @@ export default function AdminRequests() {
 
                       <td style={{ padding: '0.875rem 1rem', textAlign: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.375rem' }}>
+                          <Link
+                            to={`/admin/recruitment-requests/${r._id}`}
+                            className="btn btn-outline"
+                            style={{ padding: '0.35rem 0.65rem', fontSize: '0.8125rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                          >
+                            <Eye size={14} />
+                            {isRtl ? 'عرض' : 'Details'}
+                          </Link>
                           <button
                             onClick={() => handleOpenStatusModal(r)}
                             className="btn btn-primary"
                             style={{ padding: '0.35rem 0.65rem', fontSize: '0.8125rem', fontWeight: 700 }}
                           >
                             <Edit size={14} />
-                            {isRtl ? 'تحديث الحالة' : 'Status'}
+                            {isRtl ? 'الحالة' : 'Status'}
                           </button>
                         </div>
                       </td>
@@ -232,7 +241,7 @@ export default function AdminRequests() {
                 {isRtl ? 'تحديث حالة طلب التوظيف' : 'Update Recruitment Request'}
               </h2>
               <button
-                onClick={() => setStatusModal({ open: false, req: null, status: 'Fulfilled', notes: '' })}
+                onClick={() => setStatusModal({ open: false, req: null, status: 'Completed', notes: '' })}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate-400)' }}
               >
                 <X size={20} />
@@ -248,9 +257,10 @@ export default function AdminRequests() {
                   onChange={(e) => setStatusModal(prev => ({ ...prev, status: e.target.value }))}
                 >
                   <option value="Pending">{isRtl ? 'قيد الانتظار (Pending)' : 'Pending'}</option>
-                  <option value="InProgress">{isRtl ? 'جاري الفرز والتواصل (In Progress)' : 'In Progress'}</option>
-                  <option value="Fulfilled">{isRtl ? 'تم توفير العمالة بنجاح (Fulfilled)' : 'Fulfilled'}</option>
-                  <option value="Cancelled">{isRtl ? 'إلغاء الطلب (Cancelled)' : 'Cancelled'}</option>
+                  <option value="Processing">{isRtl ? 'جاري التنفيذ (Processing)' : 'Processing'}</option>
+                  <option value="Completed">{isRtl ? 'مكتمل (Completed)' : 'Completed'}</option>
+                  <option value="Cancelled">{isRtl ? 'ملغي (Cancelled)' : 'Cancelled'}</option>
+                  <option value="Closed">{isRtl ? 'مغلق (Closed)' : 'Closed'}</option>
                 </select>
               </div>
 
@@ -270,7 +280,7 @@ export default function AdminRequests() {
                   type="button"
                   className="btn"
                   style={{ background: 'var(--slate-100)', color: 'var(--slate-700)' }}
-                  onClick={() => setStatusModal({ open: false, req: null, status: 'Fulfilled', notes: '' })}
+                  onClick={() => setStatusModal({ open: false, req: null, status: 'Completed', notes: '' })}
                 >
                   {isRtl ? 'إلغاء' : 'Cancel'}
                 </button>

@@ -5,6 +5,7 @@ export const adminApi = {
 
   // Candidates
   listCandidates: (params) => api.get('/admin/candidates', { params }),
+  exportCandidates: (params) => api.get('/admin/candidates/export', { params, responseType: 'blob' }),
   getCandidateById: (id) => api.get(`/admin/candidates/${id}`),
   updateCandidate: (id, data) => api.put(`/admin/candidates/${id}`, data),
   updateCandidateStatus: (id, availabilityStatus) => api.patch(`/admin/candidates/${id}/status`, { availabilityStatus }),

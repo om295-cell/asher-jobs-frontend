@@ -169,6 +169,23 @@ export default function AdminCandidates() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <Link
+              to="/admin/search"
+              className="btn btn-outline"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                fontWeight: 800,
+                padding: '0.6rem 1.15rem',
+                borderRadius: '10px',
+                background: '#ffffff',
+                borderColor: '#000000'
+              }}
+            >
+              <Search size={17} />
+              {isRtl ? 'البحث الشامل والتصدير' : 'Advanced Search & Export'}
+            </Link>
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
@@ -234,8 +251,10 @@ export default function AdminCandidates() {
               <select className="form-control" value={availability} onChange={(e) => setAvailability(e.target.value)}>
                 <option value="">{isRtl ? 'الكل' : 'All'}</option>
                 <option value="Available">{isRtl ? 'متاح للعمل (Available)' : 'Available'}</option>
-                <option value="Employed">{isRtl ? 'يعمل حالياً (Employed)' : 'Employed'}</option>
-                <option value="NotLooking">{isRtl ? 'غير مهتم (Not Looking)' : 'Not Looking'}</option>
+                <option value="Contacted">{isRtl ? 'تم التواصل (Contacted)' : 'Contacted'}</option>
+                <option value="Interviewing">{isRtl ? 'قيد المقابلة (Interviewing)' : 'Interviewing'}</option>
+                <option value="Hired">{isRtl ? 'تم التوظيف (Hired)' : 'Hired'}</option>
+                <option value="Not Available">{isRtl ? 'غير متاح (Not Available)' : 'Not Available'}</option>
               </select>
             </div>
 

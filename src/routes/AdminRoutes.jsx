@@ -3,6 +3,7 @@ import { Route } from 'react-router-dom'
 import AdminLayout from '../components/layout/AdminLayout'
 import ProtectedRoute from '../components/guards/ProtectedRoute'
 import AdminDashboard from '../pages/admin/AdminDashboard'
+import AdminSearch from '../pages/admin/AdminSearch'
 import AdminCandidates from '../pages/admin/AdminCandidates'
 import AdminCandidateDetail from '../pages/admin/AdminCandidateDetail'
 import AdminCompanies from '../pages/admin/AdminCompanies'
@@ -13,6 +14,7 @@ import AdminReports from '../pages/admin/AdminReports'
 import AdminActivity from '../pages/admin/AdminActivity'
 import AdminSettings from '../pages/admin/AdminSettings'
 import AdminRequests from '../pages/admin/AdminRequests'
+import AdminRequestDetail from '../pages/admin/AdminRequestDetail'
 import AdminRecommendations from '../pages/admin/AdminRecommendations'
 import AdminNotifications from '../pages/admin/AdminNotifications'
 
@@ -23,19 +25,21 @@ const AR = ({ children }) => (
 export default function AdminRoutes() {
   return (
     <>
-      <Route path="/admin/dashboard"             element={<AdminLayout><AR><AdminDashboard /></AR></AdminLayout>} />
-      <Route path="/admin/notifications"         element={<AdminLayout><AR><AdminNotifications /></AR></AdminLayout>} />
-      <Route path="/admin/candidates"            element={<AdminLayout><AR><AdminCandidates /></AR></AdminLayout>} />
-      <Route path="/admin/candidates/:id"        element={<AdminLayout><AR><AdminCandidateDetail /></AR></AdminLayout>} />
-      <Route path="/admin/companies"             element={<AdminLayout><AR><AdminCompanies /></AR></AdminLayout>} />
-      <Route path="/admin/companies/:id"         element={<AdminLayout><AR><AdminCompanyDetail /></AR></AdminLayout>} />
-      <Route path="/admin/jobs"                  element={<AdminLayout><AR><AdminJobs /></AR></AdminLayout>} />
-      <Route path="/admin/categories"            element={<AdminLayout><AR><AdminCategories /></AR></AdminLayout>} />
-      <Route path="/admin/reports"               element={<AdminLayout><AR><AdminReports /></AR></AdminLayout>} />
-      <Route path="/admin/recruitment-requests"  element={<AdminLayout><AR><AdminRequests /></AR></AdminLayout>} />
-      <Route path="/admin/recommendations"       element={<AdminLayout><AR><AdminRecommendations /></AR></AdminLayout>} />
-      <Route path="/admin/activity"              element={<AdminLayout><AR><AdminActivity /></AR></AdminLayout>} />
-      <Route path="/admin/settings"              element={<AdminLayout><AR><AdminSettings /></AR></AdminLayout>} />
+      <Route path="/admin/dashboard"                 element={<AdminLayout><AR><AdminDashboard /></AR></AdminLayout>} />
+      <Route path="/admin/search"                    element={<AdminLayout><AR><AdminSearch /></AR></AdminLayout>} />
+      <Route path="/admin/notifications"             element={<AdminLayout><AR><AdminNotifications /></AR></AdminLayout>} />
+      <Route path="/admin/candidates"                element={<AdminLayout><AR><AdminCandidates /></AR></AdminLayout>} />
+      <Route path="/admin/candidates/:id"            element={<AdminLayout><AR><AdminCandidateDetail /></AR></AdminLayout>} />
+      <Route path="/admin/companies"                 element={<AdminLayout><AR><AdminCompanies /></AR></AdminLayout>} />
+      <Route path="/admin/companies/:id"             element={<AdminLayout><AR><AdminCompanyDetail /></AR></AdminLayout>} />
+      <Route path="/admin/jobs"                      element={<AdminLayout><AR><AdminJobs /></AR></AdminLayout>} />
+      <Route path="/admin/categories"                element={<AdminLayout><AR><AdminCategories /></AR></AdminLayout>} />
+      <Route path="/admin/reports"                   element={<AdminLayout><AR><AdminReports /></AR></AdminLayout>} />
+      <Route path="/admin/recruitment-requests"      element={<AdminLayout><AR><AdminRequests /></AR></AdminLayout>} />
+      <Route path="/admin/recruitment-requests/:id"  element={<AdminLayout><AR><AdminRequestDetail /></AR></AdminLayout>} />
+      <Route path="/admin/recommendations"           element={<AdminLayout><AR><AdminRecommendations /></AR></AdminLayout>} />
+      <Route path="/admin/activity"                  element={<AdminLayout><AR><AdminActivity /></AR></AdminLayout>} />
+      <Route path="/admin/settings"                  element={<AdminLayout><AR><AdminSettings /></AR></AdminLayout>} />
     </>
   )
 }

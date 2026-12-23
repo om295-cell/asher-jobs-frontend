@@ -10,6 +10,7 @@ import {
   FileCheck,
   FileText,
   Globe,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -165,6 +166,27 @@ export default function Navbar() {
             </Link>
 
             <Link
+              to="/admin/search"
+              style={{
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                color: location.pathname.startsWith('/admin/search') ? '#ffffff' : '#000000',
+                background: location.pathname.startsWith('/admin/search') ? '#000000' : '#f4f4f5',
+                padding: '0.35rem 0.65rem',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                textDecoration: 'none',
+                border: '1px solid #e4e4e7',
+                transition: 'all 0.15s'
+              }}
+            >
+              <Search size={15} />
+              <span>{isRtl ? 'بحث' : 'Search'}</span>
+            </Link>
+
+            <Link
               to="/admin/candidates"
               style={{
                 fontSize: '0.84rem',
@@ -292,8 +314,8 @@ export default function Navbar() {
                 style={{
                   fontSize: '0.84rem',
                   fontWeight: 700,
-                  color: ['/admin/recruitment-requests', '/admin/reports', '/admin/activity', '/admin/settings'].some((p) => location.pathname.startsWith(p)) ? '#000000' : '#52525b',
-                  background: ['/admin/recruitment-requests', '/admin/reports', '/admin/activity', '/admin/settings'].some((p) => location.pathname.startsWith(p)) ? '#f4f4f5' : 'transparent',
+                  color: ['/admin/categories', '/admin/recruitment-requests', '/admin/reports', '/admin/activity', '/admin/settings'].some((p) => location.pathname.startsWith(p)) ? '#000000' : '#52525b',
+                  background: ['/admin/categories', '/admin/recruitment-requests', '/admin/reports', '/admin/activity', '/admin/settings'].some((p) => location.pathname.startsWith(p)) ? '#f4f4f5' : 'transparent',
                   padding: '0.35rem 0.6rem',
                   borderRadius: '6px',
                   display: 'flex',
@@ -328,6 +350,25 @@ export default function Navbar() {
                     textAlign: isRtl ? 'right' : 'left'
                   }}
                 >
+                  <Link
+                    to="/admin/categories"
+                    onClick={() => setAdminMoreOpen(false)}
+                    style={{
+                      padding: '0.5rem 0.65rem',
+                      fontSize: '0.8125rem',
+                      fontWeight: 600,
+                      color: '#18181b',
+                      borderRadius: '5px',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      background: isActive('/admin/categories') ? '#f4f4f5' : 'transparent'
+                    }}
+                  >
+                    <Layers size={15} />
+                    <span>{isRtl ? 'القطاعات الوظيفية' : 'Job Categories'}</span>
+                  </Link>
                   <Link
                     to="/admin/recruitment-requests"
                     onClick={() => setAdminMoreOpen(false)}
@@ -751,6 +792,21 @@ export default function Navbar() {
                   <LayoutDashboard size={16} />
                   <span>{isRtl ? 'لوحة التحكم' : 'Dashboard'}</span>
                 </Link>
+                <Link to="/admin/search" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 800, color: location.pathname.startsWith('/admin/search') ? '#ffffff' : '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/search') ? '#000000' : '#f4f4f5' }}>
+                  <Search size={16} />
+                  <span>{isRtl ? 'البحث الشامل في المرشحين' : 'Search Candidates'}</span>
+                </Link>
+                <Link to="/admin/notifications" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: location.pathname.startsWith('/admin/notifications') ? '#f4f4f5' : 'transparent' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Bell size={16} />
+                    <span>{isRtl ? 'الإشعارات والتدقيق' : 'Notifications'}</span>
+                  </span>
+                  {unreadNotificationsCount > 0 && (
+                    <span style={{ background: '#ef4444', color: '#fff', fontSize: '0.68rem', fontWeight: 900, padding: '0.1rem 0.45rem', borderRadius: '999px' }}>
+                      {unreadNotificationsCount}
+                    </span>
+                  )}
+                </Link>
                 <Link to="/admin/candidates" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/candidates') ? '#f4f4f5' : 'transparent' }}>
                   <Users size={16} />
                   <span>{isRtl ? 'المرشحون' : 'Candidates'}</span>
@@ -762,6 +818,10 @@ export default function Navbar() {
                 <Link to="/admin/jobs" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/jobs') ? '#f4f4f5' : 'transparent' }}>
                   <Briefcase size={16} />
                   <span>{isRtl ? 'الوظائف والمراجعة' : 'Jobs & Catalog'}</span>
+                </Link>
+                <Link to="/admin/categories" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/categories') ? '#f4f4f5' : 'transparent' }}>
+                  <Layers size={16} />
+                  <span>{isRtl ? 'القطاعات الوظيفية' : 'Job Categories'}</span>
                 </Link>
                 <Link to="/admin/recommendations" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem', background: location.pathname.startsWith('/admin/recommendations') ? '#f4f4f5' : 'transparent' }}>
                   <FileCheck size={16} />

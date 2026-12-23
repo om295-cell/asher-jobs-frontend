@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   ArrowRight,
   RefreshCw,
-  ExternalLink
+  Search,
+  Layers
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 
@@ -129,9 +130,9 @@ export default function AdminDashboard() {
               <RefreshCw size={16} />
               {isRtl ? 'تحديث البيانات' : 'Refresh Data'}
             </button>
-            <Link to="/company/search" className="btn btn-accent" style={{ fontWeight: 600 }}>
-              <ExternalLink size={16} />
-              {isRtl ? 'معاينة شاشة البحث' : 'Preview Search'}
+            <Link to="/admin/search" className="btn btn-accent" style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Search size={16} />
+              {isRtl ? 'البحث في المرشحين' : 'Search Candidates'}
             </Link>
           </div>
         </div>
@@ -293,6 +294,44 @@ export default function AdminDashboard() {
               {isRtl ? 'إجراءات الإدارة السريعة' : 'Quick Admin Actions'}
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '0.875rem' }}>
+              <Link
+                to="/admin/search"
+                className="btn"
+                style={{
+                  background: '#000000',
+                  border: '1px solid #000000',
+                  color: '#ffffff',
+                  flexDirection: 'column',
+                  padding: '1.25rem 0.75rem',
+                  gap: '0.5rem',
+                  textAlign: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.875rem'
+                }}
+              >
+                <Search size={24} color="#ffffff" />
+                {isRtl ? 'البحث الشامل' : 'Search Candidates'}
+              </Link>
+
+              <Link
+                to="/admin/categories"
+                className="btn"
+                style={{
+                  background: 'var(--slate-50)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--slate-800)',
+                  flexDirection: 'column',
+                  padding: '1.25rem 0.75rem',
+                  gap: '0.5rem',
+                  textAlign: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.875rem'
+                }}
+              >
+                <Layers size={24} color="var(--primary)" />
+                {isRtl ? 'القطاعات الوظيفية' : 'Categories'}
+              </Link>
+
               <Link
                 to="/admin/companies"
                 className="btn"

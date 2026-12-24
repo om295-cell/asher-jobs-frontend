@@ -15,7 +15,7 @@ import { statsApi } from '../../api/stats.api'
 import { getSimilarJobs } from '../../utils/similarJobs'
 
 /**
- * Public Homepage Live Candidate Availability Checker
+ * Public Homepage Live Candidate Availability Checker (Strict Black & White UI)
  * Placed directly beneath the 3 Hero counters.
  * - Shows aggregated counts only (no PII).
  * - Only lists / recommends job titles with >= 1 available candidate.
@@ -31,7 +31,6 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
   const [searchQuery, setSearchQuery] = useState('')
   const pickerRef = useRef(null)
 
-  // Fetch public aggregated availability counts with silent retry on cold start
   useEffect(() => {
     let mounted = true
     let timer = null
@@ -70,7 +69,6 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
     }
   }, [])
 
-  // Close dropdown on outside click
   useEffect(() => {
     const onOutside = (e) => {
       if (pickerRef.current && !pickerRef.current.contains(e.target)) {
@@ -81,7 +79,6 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
     return () => document.removeEventListener('mousedown', onOutside)
   }, [])
 
-  // Only job titles that currently have >= 1 available candidate, sorted by count desc
   const availableJobs = useMemo(() => {
     if (!availabilityCounts || !Array.isArray(jobs) || jobs.length === 0) return []
     return jobs
@@ -93,7 +90,6 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
       .sort((a, b) => b.availableCount - a.availableCount)
   }, [jobs, availabilityCounts])
 
-  // Auto-select the top available job title on initial load so visitors immediately see live data
   useEffect(() => {
     if (!selectedJobId && availableJobs.length > 0) {
       setSelectedJobId(String(availableJobs[0]._id))
@@ -116,7 +112,6 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
     )
   }, [availableJobs, searchQuery])
 
-  // Similar jobs strictly with >= 1 available candidate, falling back to same category if needed
   const similarJobs = useMemo(() => {
     if (!selectedJob || availableJobs.length <= 1) return []
     const excluded = new Set([String(selectedJob._id)])
@@ -142,27 +137,26 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
     }))
   }, [selectedJob, availableJobs, availabilityCounts])
 
-  // Don't render an empty section if the API failed completely with 0 jobs
   if (!loading && availableJobs.length === 0) return null
 
   return (
     <section
       style={{
-        background: 'linear-gradient(180deg, #09090b 0%, #141418 100%)',
+        background: '#000000',
         color: '#ffffff',
-        padding: '0 0 clamp(2.5rem, 5vw, 3.5rem)',
-        borderBottom: '1px solid rgba(255,255,255,0.1)'
+        padding: '0 0 clamp(2.75rem, 6vw, 4.25rem)',
+        borderBottom: '1px solid #27272a'
       }}
     >
       <div className="container">
         <div
           style={{
             background: '#ffffff',
-            color: '#09090b',
-            borderRadius: '18px',
-            padding: 'clamp(1.25rem, 3.5vw, 2rem)',
-            boxShadow: '0 24px 50px rgba(0, 0, 0, 0.35)',
-            border: '1px solid #e4e4e7'
+            color: '#000000',
+            borderRadius: '20px',
+            padding: 'clamp(1.35rem, 3.8vw, 2.25rem)',
+            boxShadow: '0 28px 60px rgba(0, 0, 0, 0.45)',
+            border: '2px solid #ffffff'
           }}
         >
           {/* Header */}
@@ -172,8 +166,10 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
               flexWrap: 'wrap',
               justifyContent: 'space-between',
               alignItems: 'flex-start',
-              gap: '0.75rem',
-              marginBottom: '1.25rem'
+              gap: '0.85rem',
+              marginBottom: '1.5rem',
+              paddingBottom: '1.15rem',
+              borderBottom: '1px solid #e4e4e7'
             }}
           >
             <div>
@@ -182,14 +178,14 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  fontSize: '0.74rem',
-                  fontWeight: 800,
-                  color: '#065f46',
-                  background: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
-                  padding: '0.2rem 0.65rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 900,
+                  color: '#ffffff',
+                  background: '#000000',
+                  padding: '0.26rem 0.72rem',
                   borderRadius: '999px',
-                  marginBottom: '0.5rem'
+                  marginBottom: '0.6rem',
+                  letterSpacing: '0.02em'
                 }}
               >
                 <CheckCircle2 size={13} />
@@ -197,18 +193,18 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
               </div>
               <h2
                 style={{
-                  fontSize: 'clamp(1.15rem, 3vw, 1.45rem)',
+                  fontSize: 'clamp(1.2rem, 3.2vw, 1.6rem)',
                   fontWeight: 900,
                   margin: 0,
                   color: '#000000',
-                  letterSpacing: '-0.015em'
+                  letterSpacing: '-0.02em'
                 }}
               >
                 {isRtl
                   ? 'افحص عدد المرشحين المتاحين لأي وظيفة الآن'
                   : 'Check Available Candidates for Any Job Title'}
               </h2>
-              <p style={{ fontSize: '0.86rem', color: '#52525b', margin: '0.25rem 0 0' }}>
+              <p style={{ fontSize: '0.88rem', color: '#52525b', margin: '0.3rem 0 0', lineHeight: 1.55 }}>
                 {isRtl
                   ? 'اختر المسمى الوظيفي لمعرفة عدد الكوادر المتاحة فوراً والوظائف المشابهة المتوفرة.'
                   : 'Select an available job title to instantly see matching candidate counts and similar roles.'}
@@ -220,8 +216,8 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-              gap: '1rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
+              gap: '1.15rem',
               alignItems: 'stretch'
             }}
           >
@@ -231,17 +227,17 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
-                gap: '0.6rem'
+                gap: '0.65rem'
               }}
             >
               <label
                 style={{
                   fontSize: '0.82rem',
                   fontWeight: 800,
-                  color: '#18181b',
+                  color: '#000000',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.35rem'
+                  gap: '0.4rem'
                 }}
               >
                 <Briefcase size={15} />
@@ -255,20 +251,21 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                   onClick={() => setDropdownOpen((o) => !o)}
                   style={{
                     width: '100%',
-                    minHeight: '50px',
-                    padding: '0.7rem 0.95rem',
-                    borderRadius: '11px',
+                    minHeight: '54px',
+                    padding: '0.75rem 1rem',
+                    borderRadius: '12px',
                     border: '2px solid #000000',
-                    background: '#fafafa',
+                    background: '#ffffff',
                     color: '#000000',
-                    fontSize: '0.96rem',
+                    fontSize: '0.98rem',
                     fontWeight: 800,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '0.5rem',
                     cursor: loading ? 'wait' : 'pointer',
-                    textAlign: isRtl ? 'right' : 'left'
+                    textAlign: isRtl ? 'right' : 'left',
+                    transition: 'background 0.15s ease'
                   }}
                 >
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -293,7 +290,7 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                           e.stopPropagation()
                           setSearchQuery('')
                         }}
-                        style={{ display: 'inline-flex', color: '#71717a' }}
+                        style={{ display: 'inline-flex', color: '#52525b' }}
                       >
                         <X size={15} />
                       </span>
@@ -313,22 +310,22 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                       background: '#ffffff',
                       border: '2px solid #000000',
                       borderRadius: '12px',
-                      boxShadow: '0 18px 40px rgba(0,0,0,0.18)',
+                      boxShadow: '0 20px 44px rgba(0,0,0,0.22)',
                       overflow: 'hidden',
                       display: 'flex',
                       flexDirection: 'column',
-                      maxHeight: '300px'
+                      maxHeight: '310px'
                     }}
                   >
-                    <div style={{ padding: '0.55rem', borderBottom: '1px solid #e4e4e7', position: 'relative' }}>
+                    <div style={{ padding: '0.6rem', borderBottom: '1px solid #e4e4e7', position: 'relative', background: '#fafafa' }}>
                       <Search
                         size={15}
                         style={{
                           position: 'absolute',
                           top: '50%',
                           transform: 'translateY(-50%)',
-                          [isRtl ? 'right' : 'left']: '1rem',
-                          color: '#71717a',
+                          [isRtl ? 'right' : 'left']: '1.1rem',
+                          color: '#52525b',
                           pointerEvents: 'none'
                         }}
                       />
@@ -340,16 +337,18 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                         placeholder={isRtl ? 'ابحث باسم الوظيفة...' : 'Search job title...'}
                         style={{
                           width: '100%',
-                          padding: isRtl ? '0.5rem 2.1rem 0.5rem 0.7rem' : '0.5rem 0.7rem 0.5rem 2.1rem',
+                          padding: isRtl ? '0.52rem 2.2rem 0.52rem 0.75rem' : '0.52rem 0.75rem 0.52rem 2.2rem',
                           borderRadius: '8px',
-                          border: '1px solid #d4d4d8',
+                          border: '1.5px solid #000000',
                           fontSize: '0.88rem',
                           fontWeight: 600,
-                          outline: 'none'
+                          outline: 'none',
+                          background: '#ffffff',
+                          color: '#000000'
                         }}
                       />
                     </div>
-                    <div style={{ overflowY: 'auto', maxHeight: '235px' }}>
+                    <div style={{ overflowY: 'auto', maxHeight: '240px' }}>
                       {filteredDropdownJobs.length === 0 ? (
                         <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.84rem', color: '#71717a' }}>
                           {isRtl ? 'لا توجد وظائف مطابقة' : 'No matching job titles'}
@@ -368,11 +367,11 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                               }}
                               style={{
                                 width: '100%',
-                                padding: '0.62rem 0.85rem',
+                                padding: '0.66rem 0.9rem',
                                 border: 'none',
                                 borderBottom: '1px solid #f4f4f5',
                                 background: active ? '#000000' : '#ffffff',
-                                color: active ? '#ffffff' : '#09090b',
+                                color: active ? '#ffffff' : '#000000',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
@@ -390,11 +389,12 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                                 style={{
                                   fontSize: '0.72rem',
                                   fontWeight: 800,
-                                  padding: '0.12rem 0.5rem',
+                                  padding: '0.15rem 0.55rem',
                                   borderRadius: '999px',
-                                  background: active ? 'rgba(255,255,255,0.18)' : '#ecfdf5',
-                                  color: active ? '#4ade80' : '#065f46',
-                                  flexShrink: 0
+                                  background: active ? '#ffffff' : '#000000',
+                                  color: active ? '#000000' : '#ffffff',
+                                  flexShrink: 0,
+                                  fontVariantNumeric: 'tabular-nums'
                                 }}
                               >
                                 {job.availableCount.toLocaleString('en-US')} {isRtl ? 'متاح' : 'avail.'}
@@ -408,49 +408,49 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                 )}
               </div>
 
-              <div style={{ fontSize: '0.76rem', color: '#71717a', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.77rem', color: '#52525b', fontWeight: 600 }}>
                 {isRtl
                   ? `يعرض فقط المسميات التي بها مرشح واحد متاح على الأقل (${availableJobs.length} مسمى متوفر).`
                   : `Showing only positions with at least 1 available candidate (${availableJobs.length} titles).`}
               </div>
             </div>
 
-            {/* Live Count Result Card */}
+            {/* Live Count Result Card (Strict Black & White) */}
             <div
               style={{
-                background: '#09090b',
+                background: '#000000',
                 color: '#ffffff',
-                borderRadius: '14px',
-                padding: '1.15rem 1.35rem',
+                borderRadius: '16px',
+                padding: '1.35rem 1.5rem',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: '1rem'
+                gap: '1rem',
+                border: '2px solid #000000'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <div
                   style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: '13px',
-                    background: 'rgba(74, 222, 128, 0.14)',
-                    border: '1px solid rgba(74, 222, 128, 0.35)',
-                    color: '#4ade80',
+                    width: 56,
+                    height: 56,
+                    borderRadius: '14px',
+                    background: '#ffffff',
+                    color: '#000000',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0
                   }}
                 >
-                  <Users size={26} />
+                  <Users size={27} strokeWidth={2.3} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 'clamp(1.7rem, 4vw, 2.2rem)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ fontSize: 'clamp(1.9rem, 4.2vw, 2.5rem)', fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                     {loading ? '—' : selectedJob ? selectedJob.availableCount.toLocaleString('en-US') : '0'}
                   </div>
-                  <div style={{ fontSize: '0.82rem', color: '#d4d4d8', fontWeight: 700, marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.84rem', color: '#d4d4d8', fontWeight: 700, marginTop: '0.3rem' }}>
                     {selectedJob
                       ? isRtl
                         ? `مرشح متاح لمسمى "${selectedJob.nameAr || selectedJob.name}"`
@@ -467,15 +467,16 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.6rem 1.05rem',
-                  borderRadius: '9px',
+                  gap: '0.45rem',
+                  padding: '0.7rem 1.2rem',
+                  borderRadius: '10px',
                   background: '#ffffff',
                   color: '#000000',
-                  fontSize: '0.82rem',
-                  fontWeight: 800,
+                  fontSize: '0.84rem',
+                  fontWeight: 900,
                   textDecoration: 'none',
-                  whiteSpace: 'nowrap'
+                  whiteSpace: 'nowrap',
+                  border: '2px solid #ffffff'
                 }}
               >
                 <span>{isRtl ? 'دخول الشركات للتواصل' : 'Employer Login'}</span>
@@ -486,31 +487,44 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
 
           {/* Dynamic Similar Jobs Section */}
           {selectedJob && similarJobs.length > 0 && (
-            <div style={{ marginTop: '1.35rem', paddingTop: '1.2rem', borderTop: '1px solid #e4e4e7' }}>
+            <div style={{ marginTop: '1.5rem', paddingTop: '1.35rem', borderTop: '1px solid #e4e4e7' }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.4rem',
-                  fontSize: '0.86rem',
-                  fontWeight: 800,
-                  color: '#09090b',
-                  marginBottom: '0.8rem'
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                  marginBottom: '0.9rem'
                 }}
               >
-                <Sparkles size={15} />
-                <span>
-                  {isRtl
-                    ? `وظائف مشابهة لـ "${selectedJob.nameAr || selectedJob.name}"`
-                    : `Similar Jobs to "${selectedJob.name || selectedJob.nameAr}"`}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    fontSize: '0.9rem',
+                    fontWeight: 900,
+                    color: '#000000'
+                  }}
+                >
+                  <Sparkles size={15} />
+                  <span>
+                    {isRtl
+                      ? `وظائف مشابهة لـ "${selectedJob.nameAr || selectedJob.name}"`
+                      : `Similar Jobs to "${selectedJob.name || selectedJob.nameAr}"`}
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#71717a' }}>
+                  {isRtl ? 'اضغط على أي وظيفة لعرض عدد المرشحين والبدائل' : 'Click any role to inspect its availability'}
                 </span>
               </div>
 
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))',
-                  gap: '0.65rem'
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 195px), 1fr))',
+                  gap: '0.7rem'
                 }}
               >
                 {similarJobs.map((sJob) => (
@@ -520,32 +534,34 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                     onClick={() => setSelectedJobId(String(sJob._id))}
                     style={{
                       background: '#fafafa',
-                      border: '1px solid #e4e4e7',
-                      borderRadius: '11px',
-                      padding: '0.75rem 0.9rem',
+                      color: '#000000',
+                      border: '1.5px solid #e4e4e7',
+                      borderRadius: '12px',
+                      padding: '0.85rem 1rem',
                       textAlign: isRtl ? 'right' : 'left',
                       cursor: 'pointer',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.35rem',
-                      transition: 'all 0.14s ease'
+                      gap: '0.45rem',
+                      transition: 'all 0.16s ease'
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = '#000000'
-                      e.currentTarget.style.background = '#f4f4f5'
-                      e.currentTarget.style.transform = 'translateY(-1px)'
+                      e.currentTarget.style.background = '#000000'
+                      e.currentTarget.style.color = '#ffffff'
+                      e.currentTarget.style.transform = 'translateY(-2px)'
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.borderColor = '#e4e4e7'
                       e.currentTarget.style.background = '#fafafa'
+                      e.currentTarget.style.color = '#000000'
                       e.currentTarget.style.transform = 'none'
                     }}
                   >
                     <span
                       style={{
-                        fontSize: '0.86rem',
+                        fontSize: '0.88rem',
                         fontWeight: 800,
-                        color: '#09090b',
                         lineHeight: 1.35
                       }}
                     >
@@ -555,10 +571,11 @@ export default function PublicJobAvailabilityChecker({ jobs = [], isRtl = true }
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '0.3rem',
+                        gap: '0.35rem',
                         fontSize: '0.76rem',
                         fontWeight: 800,
-                        color: '#065f46'
+                        opacity: 0.78,
+                        fontVariantNumeric: 'tabular-nums'
                       }}
                     >
                       <Users size={12} />

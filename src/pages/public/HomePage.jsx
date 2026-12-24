@@ -318,16 +318,16 @@ export default function HomePage() {
     <div>
       {/* Hero Section */}
       <section style={{
-        backgroundColor: '#050507',
+        backgroundColor: '#000000',
         color: '#ffffff',
-        padding: 'clamp(3rem, 6vw, 5rem) 0 clamp(3.5rem, 7vw, 6rem)',
+        padding: 'clamp(3.25rem, 6.5vw, 5.25rem) 0 clamp(2.5rem, 5vw, 3.5rem)',
         position: 'relative',
         overflow: 'hidden',
-        minHeight: isDesktop ? 'auto' : '620px',
+        minHeight: isDesktop ? 'auto' : '580px',
         display: 'flex',
         alignItems: 'center'
       }}>
-        {/* DESKTOP BACKGROUND: High-definition cinematic video player */}
+        {/* DESKTOP BACKGROUND: High-definition cinematic video player (monochrome filter) */}
         {isDesktop ? (
           <>
             <video
@@ -345,32 +345,32 @@ export default function HomePage() {
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                filter: 'grayscale(100%) contrast(1.08)',
                 zIndex: 0,
                 pointerEvents: 'none'
               }}
             >
               <source src={HERO_VIDEOS[currentVideoIndex]} type="video/mp4" />
             </video>
-            {/* Dark overlay for contrast and legibility */}
+            {/* Dark monochrome gradient scrim for maximum legibility */}
             <div style={{
               position: 'absolute',
               inset: 0,
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              background: 'linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.78) 65%, rgba(0,0,0,0.96) 100%)',
               zIndex: 1
             }} />
           </>
         ) : (
-          /* MOBILE BACKGROUND: 60fps High-Performance UI Motion Layer (Zero Video Bandwidth) */
+          /* MOBILE BACKGROUND: Pure Black & White 60fps Motion Layer */
           <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
-            {/* Tech grid mesh overlay */}
             <div style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px)',
               backgroundSize: '24px 24px',
-              opacity: 0.7
+              opacity: 0.65
             }} />
-            {/* Animated Aurora Orb 1: Emerald Pulse */}
+            {/* Monochrome Ambient Orb 1 */}
             <div
               className="hero-aurora-orb-1"
               style={{
@@ -381,11 +381,11 @@ export default function HomePage() {
                 width: '340px',
                 height: '340px',
                 borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0.05) 50%, transparent 70%)',
-                filter: 'blur(35px)'
+                background: 'radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, transparent 70%)',
+                filter: 'blur(38px)'
               }}
             />
-            {/* Animated Aurora Orb 2: Sapphire / Indigo Drift */}
+            {/* Monochrome Ambient Orb 2 */}
             <div
               className="hero-aurora-orb-2"
               style={{
@@ -396,15 +396,14 @@ export default function HomePage() {
                 width: '320px',
                 height: '320px',
                 borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(59, 130, 246, 0.20) 0%, rgba(99, 102, 241, 0.04) 55%, transparent 70%)',
-                filter: 'blur(40px)'
+                background: 'radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 55%, transparent 70%)',
+                filter: 'blur(42px)'
               }}
             />
-            {/* Subtle dark vignette */}
             <div style={{
               position: 'absolute',
               inset: 0,
-              background: 'linear-gradient(180deg, rgba(5,5,7,0.3) 0%, rgba(5,5,7,0.85) 100%)'
+              background: 'linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.92) 100%)'
             }} />
           </div>
         )}
@@ -467,14 +466,14 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Stats strip */}
+          {/* Stats strip — Architectural Monochrome Cards */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
-            gap: '1.5rem',
-            marginTop: 'clamp(2.5rem, 5vw, 4rem)',
-            paddingTop: 'clamp(1.5rem, 4vw, 3rem)',
-            borderTop: '1px solid rgba(255,255,255,0.15)'
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+            gap: '1rem',
+            marginTop: 'clamp(2.5rem, 5vw, 3.75rem)',
+            paddingTop: 'clamp(1.5rem, 3.5vw, 2.5rem)',
+            borderTop: '1px solid rgba(255,255,255,0.2)'
           }}>
             {[
               {
@@ -502,15 +501,37 @@ export default function HomePage() {
                 icon: Eye
               },
             ].map(({ label, value, step, intervalMs, wrapAt, icon: Icon }) => (
-              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: 42, height: 42, borderRadius: '10px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', flexShrink: 0 }}>
-                  <Icon size={20} />
+              <div
+                key={label}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.9rem',
+                  padding: '1rem 1.15rem',
+                  borderRadius: '14px',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  backdropFilter: 'blur(8px)'
+                }}
+              >
+                <div style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: '11px',
+                  background: '#ffffff',
+                  color: '#000000',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Icon size={21} strokeWidth={2.3} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#ffffff', lineHeight: 1.1 }}>
                     <RollingStatCounter value={value} step={step} intervalMs={intervalMs} wrapAt={wrapAt} />
                   </div>
-                  <div style={{ fontSize: '0.8125rem', color: '#71717a' }}>{label}</div>
+                  <div style={{ fontSize: '0.82rem', color: '#d4d4d8', fontWeight: 600, marginTop: '0.18rem' }}>{label}</div>
                 </div>
               </div>
             ))}
@@ -521,19 +542,33 @@ export default function HomePage() {
       {/* Live Job Availability Checker (directly under the 3 Hero counters) */}
       <PublicJobAvailabilityChecker jobs={jobs} isRtl={isRtl} />
 
-      {/* How It Works */}
-      <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0', background: '#f4f4f5' }}>
+      {/* How It Works — Crisp Editorial Monochrome */}
+      <section style={{ padding: 'clamp(3.25rem, 6.5vw, 5rem) 0', background: '#ffffff', borderBottom: '1px solid #e4e4e7' }}>
         <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, color: '#000000', marginBottom: '0.75rem' }}>
+          <div style={{ textAlign: 'center', marginBottom: '2.75rem' }}>
+            <div style={{
+              display: 'inline-block',
+              fontSize: '0.72rem',
+              fontWeight: 900,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: '#000000',
+              border: '1.5px solid #000000',
+              padding: '0.25rem 0.85rem',
+              borderRadius: '999px',
+              marginBottom: '0.85rem'
+            }}>
+              {isRtl ? 'آلية العمل' : 'PROCESS'}
+            </div>
+            <h2 style={{ fontSize: 'clamp(1.55rem, 4vw, 2.1rem)', fontWeight: 900, color: '#000000', marginBottom: '0.7rem', letterSpacing: '-0.02em' }}>
               {isRtl ? 'كيف تعمل منصة عاشر جوبز؟' : 'How Asher Jobs Works'}
             </h2>
-            <p style={{ fontSize: 'clamp(0.95rem, 2vw, 1.0625rem)', color: '#52525b', maxWidth: 560, margin: '0 auto' }}>
+            <p style={{ fontSize: 'clamp(0.95rem, 2vw, 1.0625rem)', color: '#52525b', maxWidth: 560, margin: '0 auto', lineHeight: 1.65 }}>
               {isRtl ? 'نظام بسيط وفعّال يربط الباحثين عن عمل بالمصانع المعتمدة بشكل آمن ومنظّم.' : 'A simple, effective system connecting verified job seekers with approved industrial employers.'}
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
             {[
               {
                 step: '01', icon: Users,
@@ -550,25 +585,49 @@ export default function HomePage() {
                   : 'Register your company for a nominal fee of only 50 EGP/month (instead of 1100 EGP), await admin approval, then search by job title, area, and experience. Contact directly or make bulk requests and export to Excel.',
               },
             ].map(({ step, icon: Icon, title, desc }) => (
-              <div key={step} className="card" style={{ borderTop: '4px solid #000000' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-                  <div style={{ width: 44, height: 44, borderRadius: '10px', background: '#000000', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon size={22} />
+              <div
+                key={step}
+                style={{
+                  background: '#fafafa',
+                  border: '2px solid #000000',
+                  borderRadius: '18px',
+                  padding: 'clamp(1.4rem, 3.5vw, 2rem)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  transition: 'transform 0.16s ease, box-shadow 0.16s ease'
+                }}
+              >
+                <div style={{
+                  position: 'absolute',
+                  top: '0.6rem',
+                  [isRtl ? 'left' : 'right']: '1.25rem',
+                  fontSize: '3.5rem',
+                  fontWeight: 900,
+                  color: 'rgba(0,0,0,0.06)',
+                  lineHeight: 1,
+                  pointerEvents: 'none',
+                  fontVariantNumeric: 'tabular-nums'
+                }}>
+                  {step}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.15rem', position: 'relative' }}>
+                  <div style={{ width: 48, height: 48, borderRadius: '12px', background: '#000000', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={23} />
                   </div>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#000000', background: '#f4f4f5', padding: '0.2rem 0.5rem', borderRadius: '6px', border: '1px solid #d4d4d8' }}>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 900, color: '#000000', background: '#ffffff', padding: '0.25rem 0.65rem', borderRadius: '999px', border: '1.5px solid #000000' }}>
                     {isRtl ? `الخطوة ${step}` : `Step ${step}`}
                   </span>
                 </div>
-                <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#000000', marginBottom: '0.75rem' }}>{title}</h3>
-                <p style={{ fontSize: '0.9375rem', color: '#52525b', lineHeight: 1.7 }}>{desc}</p>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#000000', marginBottom: '0.75rem' }}>{title}</h3>
+                <p style={{ fontSize: '0.94rem', color: '#3f3f46', lineHeight: 1.75, margin: 0 }}>{desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Job Sectors */}
-      <section style={{ padding: 'clamp(2.5rem, 5vw, 4rem) 0', background: '#ffffff', borderTop: '1px solid #e4e4e7' }}>
+      {/* Job Sectors — Monochrome Directory */}
+      <section style={{ padding: 'clamp(3rem, 6vw, 4.75rem) 0', background: '#f4f4f5', borderTop: '1px solid #e4e4e7' }}>
         <div className="container">
           <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 2.5rem' }}>
             <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 1.875rem)', fontWeight: 800, marginBottom: '0.5rem', color: '#09090b' }}>
@@ -714,12 +773,13 @@ export default function HomePage() {
                         onClick={() => toggleExpandCategory(cat._id)}
                         style={{
                           alignSelf: 'flex-start',
-                          background: 'transparent',
-                          border: 'none',
-                          padding: '0.3rem 0',
-                          color: '#2563eb',
-                          fontSize: '0.825rem',
-                          fontWeight: 700,
+                          background: '#ffffff',
+                          border: '1.5px solid #000000',
+                          borderRadius: '8px',
+                          padding: '0.32rem 0.75rem',
+                          color: '#000000',
+                          fontSize: '0.8rem',
+                          fontWeight: 800,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -829,11 +889,12 @@ export default function HomePage() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: '1rem',
                   padding: '1rem 1.25rem', borderRadius: '12px',
-                  background: '#25D366', color: '#fff',
-                  fontWeight: 700, fontSize: '1rem', textDecoration: 'none',
+                  background: '#ffffff', color: '#000000',
+                  border: '2px solid #ffffff',
+                  fontWeight: 800, fontSize: '1rem', textDecoration: 'none',
                   transition: 'opacity 0.15s'
                 }}
-                onMouseEnter={e => e.currentTarget.style.opacity = '0.88'}
+                onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
                 onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               >
                 <MessageCircle size={22} style={{ flexShrink: 0 }} />
@@ -864,10 +925,10 @@ export default function HomePage() {
             </div>
 
             {/* Price note */}
-            <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.8rem', color: '#52525b' }}>
+            <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.8rem', color: '#a1a1aa' }}>
               {isRtl
-                ? <><span style={{ color: '#4ade80', fontWeight: 700 }}>50 ج.م/شهر</span> فقط — بدلاً من <span style={{ textDecoration: 'line-through' }}>1,100 ج.م</span></>
-                : <><span style={{ color: '#4ade80', fontWeight: 700 }}>50 EGP/mo</span> only — instead of <span style={{ textDecoration: 'line-through' }}>1,100 EGP</span></>}
+                ? <><span style={{ color: '#ffffff', fontWeight: 800 }}>50 ج.م/شهر</span> فقط — بدلاً من <span style={{ textDecoration: 'line-through' }}>1,100 ج.م</span></>
+                : <><span style={{ color: '#ffffff', fontWeight: 800 }}>50 EGP/mo</span> only — instead of <span style={{ textDecoration: 'line-through' }}>1,100 EGP</span></>}
             </p>
           </div>
         </div>

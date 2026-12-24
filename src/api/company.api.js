@@ -27,6 +27,8 @@ export const companyApi = {
 
   // Multi-Title Candidate Cart (Gold & Platinum)
   getCart: () => api.get('/companies/cart'),
+  getAvailableJobCounts: (careerLevel = '') =>
+    api.get('/companies/cart/available-job-counts', { params: careerLevel ? { careerLevel } : {} }),
   addOrUpdateCart: (payload) =>
     api.post('/companies/cart', typeof payload === 'object' ? payload : { jobId: payload }),
   bulkUpdateCart: (items, replace = true) =>

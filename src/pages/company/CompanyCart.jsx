@@ -347,6 +347,7 @@ export default function CompanyCart() {
 
   const [cart, setCart] = useState([]);
   const [jobs, setJobs] = useState([]);
+  const [availableCountsByLevel, setAvailableCountsByLevel] = useState({});
   const [entitlements, setEntitlements] = useState(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
@@ -364,10 +365,11 @@ export default function CompanyCart() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [cartSettled, entSettled, jobsSettled] = await Promise.allSettled([
+      const [cartSettled, entSettled, jobsSettled, countsSettled] = await Promise.allSettled([
         companyApi.getCart(),
         companyApi.getEntitlements(),
-        jobsApi.getJobs()
+        jobsApi.getJobs(),
+        companyApi.getAvailableJobCounts('')
       ]);
 
       if (cartSettled.status === 'fulfilled') {
@@ -394,6 +396,10 @@ export default function CompanyCart() {
 
       if (jobsSettled.status === 'fulfilled' && jobsSettled.value?.data?.data) {
         setJobs(jobsSettled.value.data.data);
+      }
+
+      if (countsSettled.status === 'fulfilled' && countsSettled.value?.data?.data) {
+        setAvailableCountsByLevel((prev) => ({ ...prev, __ALL__: countsSettled.value.data.data }));
       }
     } catch (err) {
       console.warn('[CompanyCart] Non-blocking fetch error:', err);
@@ -455,20 +461,48 @@ export default function CompanyCart() {
   );
 
   // Suggest similar positions sharing words/stem with the 1st selected job title
+  // STRICTLY only recommend positions with >= 1 available candidate.
   const firstRow = searchRows[0];
+  const firstLevelKey = (firstRow?.careerLevel || '').trim() || '__ALL__';
+  const activeAvailableCounts = availableCountsByLevel[firstLevelKey] || null;
+
+  useEffect(() => {
+    if (firstLevelKey === '__ALL__' || availableCountsByLevel[firstLevelKey]) return;
+    let cancelled = false;
+    companyApi
+      .getAvailableJobCounts(firstRow?.careerLevel || '')
+      .then((res) => {
+        if (!cancelled && res?.data?.data) {
+          setAvailableCountsByLevel((prev) => ({ ...prev, [firstLevelKey]: res.data.data }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAvailableCountsByLevel((prev) => ({ ...prev, [firstLevelKey]: {} }));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [firstLevelKey, firstRow?.careerLevel, availableCountsByLevel]);
+
   const firstSelectedJob = useMemo(
     () => (firstRow?.jobId ? jobs.find((j) => String(j._id) === String(firstRow.jobId)) || null : null),
     [jobs, firstRow?.jobId]
   );
 
   const similarJobSuggestions = useMemo(() => {
-    if (!firstSelectedJob) return [];
+    // Wait until real availability counts are loaded so 0-candidate jobs never flash
+    if (!firstSelectedJob || !activeAvailableCounts) return [];
     const excluded = new Set([
       ...searchRows.map((r) => String(r.jobId || '')).filter(Boolean),
       ...(Array.isArray(cart) ? cart : []).map((item) => String(item.jobId?._id || item.jobId || '')).filter(Boolean)
     ]);
-    return getSimilarJobs(firstSelectedJob, jobs, excluded);
-  }, [firstSelectedJob, jobs, searchRows, cart]);
+    const jobsWithCandidates = jobs.filter(
+      (job) => (activeAvailableCounts[String(job._id)] || 0) >= 1
+    );
+    return getSimilarJobs(firstSelectedJob, jobsWithCandidates, excluded);
+  }, [firstSelectedJob, jobs, searchRows, cart, activeAvailableCounts]);
 
   const handleAddSuggestedJob = (job) => {
     if (!job) return;
@@ -1373,7 +1407,9 @@ export default function CompanyCart() {
                       )}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                      {similarJobSuggestions.map((sJob) => (
+                      {similarJobSuggestions.map((sJob) => {
+                        const availCount = activeAvailableCounts?.[String(sJob._id)] || 0;
+                        return (
                         <button
                           key={sJob._id}
                           type="button"
@@ -1381,7 +1417,7 @@ export default function CompanyCart() {
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.3rem',
+                            gap: '0.35rem',
                             padding: '0.3rem 0.68rem',
                             borderRadius: '999px',
                             border: '1px solid #cbd5e1',
@@ -1405,8 +1441,21 @@ export default function CompanyCart() {
                         >
                           <Plus size={12} />
                           <span>{isRtl ? (sJob.nameAr || sJob.name) : (sJob.name || sJob.nameAr)}</span>
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              padding: '0.05rem 0.4rem',
+                              borderRadius: '999px',
+                              background: '#dcfce7',
+                              color: '#166534'
+                            }}
+                          >
+                            {availCount}
+                          </span>
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

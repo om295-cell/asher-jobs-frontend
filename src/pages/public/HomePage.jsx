@@ -11,6 +11,7 @@ import {
 import { statsApi } from '../../api/stats.api'
 import { jobsApi } from '../../api/jobs.api'
 import RollingStatCounter from '../../components/ui/RollingStatCounter'
+import PublicJobAvailabilityChecker from '../../components/public/PublicJobAvailabilityChecker'
 
 // 14 existing valid landscape videos for desktop/tablet (excluding missing 4 & 6)
 const HERO_VIDEOS = [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((i) => `/hero-videos/${i}.mp4`)
@@ -516,6 +517,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Live Job Availability Checker (directly under the 3 Hero counters) */}
+      <PublicJobAvailabilityChecker jobs={jobs} isRtl={isRtl} />
 
       {/* How It Works */}
       <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0', background: '#f4f4f5' }}>

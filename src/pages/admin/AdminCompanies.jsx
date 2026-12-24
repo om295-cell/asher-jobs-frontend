@@ -307,8 +307,12 @@ export default function AdminCompanies() {
       confirmText: 'تأكيد إعادة التعيين',
       danger: true,
       action: async () => {
+        setConfirmModal((prev) => ({ ...prev, open: false }));
         try {
           const res = await adminApi.resetEmployerPassword(comp._id);
+          setAccounts((prev) =>
+            prev.map((a) => (a._id === comp._id ? { ...a, mustChangePassword: true } : a))
+          );
           showToast(res.data?.message || 'تم إعادة تعيين كلمة المرور بنجاح!', 'success');
           fetchAccounts(page);
         } catch (err) {
@@ -322,7 +326,24 @@ export default function AdminCompanies() {
   const handleStatusSubmit = async (e) => {
     e.preventDefault();
     try {
-      await adminApi.updateEmployerStatus(statusModal.companyId, statusModal.status, statusModal.reason);
+      const res = await adminApi.updateEmployerStatus(statusModal.companyId, statusModal.status, statusModal.reason);
+      const updatedComp = res.data?.data;
+      if (statusModal.status === 'removed') {
+        setAccounts((prev) => prev.filter((a) => a._id !== statusModal.companyId));
+      } else {
+        setAccounts((prev) =>
+          prev.map((a) =>
+            a._id === statusModal.companyId
+              ? {
+                  ...a,
+                  accountStatus: statusModal.status,
+                  isBlocked: updatedComp?.isBlocked ?? statusModal.status === 'banned',
+                  verificationStatus: updatedComp?.verificationStatus ?? a.verificationStatus
+                }
+              : a
+          )
+        );
+      }
       showToast('تم تحديث حالة الحساب بنجاح', 'success');
       setStatusModal({ open: false, companyId: null, companyName: '', status: 'active', reason: '' });
       fetchAccounts(page);
@@ -335,7 +356,7 @@ export default function AdminCompanies() {
   const handlePlanSubmit = async (e) => {
     e.preventDefault();
     try {
-      await adminApi.updateEmployerSubscription(planModal.companyId, {
+      const res = await adminApi.updateEmployerSubscription(planModal.companyId, {
         plan: planModal.plan,
         priceEgp: Number(planModal.priceEgp),
         durationDays: Number(planModal.durationDays) || 30,
@@ -343,6 +364,23 @@ export default function AdminCompanies() {
         status: planModal.status,
         notes: planModal.notes
       });
+      const updatedComp = res.data?.data;
+      setAccounts((prev) =>
+        prev.map((a) =>
+          a._id === planModal.companyId
+            ? {
+                ...a,
+                subscriptionPlan: updatedComp?.subscriptionPlan ?? planModal.plan,
+                subscriptionPriceEgp: updatedComp?.subscriptionPriceEgp ?? Number(planModal.priceEgp),
+                monthlyPriceEgp: updatedComp?.monthlyPriceEgp ?? Number(planModal.priceEgp),
+                subscriptionStatus: updatedComp?.subscriptionStatus ?? planModal.status,
+                paymentMethod: updatedComp?.paymentMethod ?? planModal.paymentMethod,
+                subscriptionStartDate: updatedComp?.subscriptionStartDate ?? a.subscriptionStartDate,
+                subscriptionEndDate: updatedComp?.subscriptionEndDate ?? a.subscriptionEndDate
+              }
+            : a
+        )
+      );
       showToast('تم تحديث خطة الاشتراك بنجاح', 'success');
       setPlanModal({ open: false, companyId: null, companyName: '', plan: 'Basic', priceEgp: 500, durationDays: 30, paymentMethod: 'cash', status: 'active', notes: '' });
       fetchAccounts(page);
@@ -743,7 +781,31 @@ export default function AdminCompanies() {
                           </td>
 
                           {/* Status */}
-                          <td>{statusBadge}</td>
+                          <td>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+                              {statusBadge}
+                              {comp.verificationStatus === 'Pending' && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.45rem', borderRadius: '4px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
+                                  بانتظار الاعتماد
+                                </span>
+                              )}
+                              {comp.verificationStatus === 'Rejected' && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.45rem', borderRadius: '4px', background: '#fee2e2', color: '#991b1b', border: '1px solid #fecaca' }}>
+                                  مرفوض
+                                </span>
+                              )}
+                              {comp.subscriptionStatus === 'inactive' && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.45rem', borderRadius: '4px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
+                                  اشتراك غير نشط
+                                </span>
+                              )}
+                              {(comp.subscriptionStatus === 'expired' || (comp.subscriptionStatus === 'active' && comp.subscriptionEndDate && new Date(comp.subscriptionEndDate) < new Date())) && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.45rem', borderRadius: '4px', background: '#fee2e2', color: '#991b1b', border: '1px solid #fecaca' }}>
+                                  اشتراك منتهي
+                                </span>
+                              )}
+                            </div>
+                          </td>
 
                           {/* Activity Metrics */}
                           <td>
@@ -2249,7 +2311,7 @@ export default function AdminCompanies() {
           title={confirmModal.title}
           message={confirmModal.message}
           confirmText={confirmModal.confirmText}
-          isDanger={confirmModal.danger}
+          confirmVariant={confirmModal.danger ? 'danger' : 'accent'}
           onConfirm={confirmModal.action}
           onClose={() => setConfirmModal((prev) => ({ ...prev, open: false }))}
         />

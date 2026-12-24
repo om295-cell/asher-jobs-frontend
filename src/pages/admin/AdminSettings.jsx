@@ -22,7 +22,7 @@ export default function AdminSettings() {
   const [isDirty, setIsDirty] = useState(false)
   const { isLockedOut, countdown, recordFailure, recordSuccess } = useSubmitThrottle({ maxAttempts: 5, baseSecs: 30 })
   const [settings, setSettings] = useState({
-    supportPhone: '01012345678',
+    supportPhone: '01556454666',
     supportEmail: 'support@asherjobs.com',
     cityTarget: 'العاشر من رمضان',
     requireCompanyVerification: true,

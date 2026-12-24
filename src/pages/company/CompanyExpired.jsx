@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { companyApi } from '../../api/company.api';
-import { Lock, RefreshCw, Phone, Mail, LogOut, CreditCard, AlertTriangle } from 'lucide-react';
+import { Lock, RefreshCw, Phone, MessageCircle, ExternalLink, LogOut, CreditCard, AlertTriangle } from 'lucide-react';
+
+const SUPPORT_PHONE_LOCAL = '01556454666';
+const SUPPORT_PHONE_INTL = '+201556454666';
+const SUPPORT_WA_DIGITS = '201556454666';
+const INSTAPAY_PAYMENT_URL = 'https://ipn.eg/S/omar7sn2/instapay/2AOsa8';
 
 export default function CompanyExpired() {
   const { profile, logout, refreshProfile } = useAuth();
@@ -34,6 +39,16 @@ export default function CompanyExpired() {
   const endDate = subInfo?.subscriptionEndDate ? new Date(subInfo.subscriptionEndDate) : null;
   const isInactive = subInfo?.subscriptionStatus === 'inactive';
   const expiredDaysAgo = endDate ? Math.floor((new Date() - endDate) / (1000 * 60 * 60 * 24)) : null;
+
+  const handleInstaPayClick = () => {
+    companyApi.trackInstaPayClick(subInfo?.subscriptionPlan || '', 1).catch(() => {});
+  };
+
+  const whatsappMessage = encodeURIComponent(
+    subInfo?.companyName
+      ? `مرحباً، أرغب في تجديد اشتراك حساب "${subInfo.companyName}" في منصة عاشر جوبز.`
+      : 'مرحباً، أرغب في تجديد اشتراكي في منصة عاشر جوبز.'
+  );
 
   return (
     <div
@@ -136,7 +151,7 @@ export default function CompanyExpired() {
           </div>
         </div>
 
-        {/* Contact Card */}
+        {/* Contact & InstaPay Renewal Card */}
         <div style={{
           background: 'rgba(255,255,255,0.04)',
           border: '1px solid rgba(255,255,255,0.1)',
@@ -146,37 +161,60 @@ export default function CompanyExpired() {
           textAlign: 'right'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.875rem' }}>
-            <CreditCard size={16} color="rgba(255,255,255,0.5)" />
-            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.78rem', fontWeight: 700 }}>
-              لتجديد الاشتراك — تواصل مع الإدارة
+            <CreditCard size={16} color="rgba(255,255,255,0.6)" />
+            <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', fontWeight: 700 }}>
+              لتجديد الاشتراك فوراً — ادفع أو تواصل مع الإدارة
             </span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             <a
-              href="tel:+201000000000"
+              href={INSTAPAY_PAYMENT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleInstaPayClick}
               style={{
-                display: 'flex', alignItems: 'center', gap: '0.6rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.55rem',
                 color: '#ffffff', textDecoration: 'none',
-                fontSize: '0.9rem', fontWeight: 600,
-                padding: '0.5rem 0.75rem', borderRadius: '8px',
-                background: 'rgba(255,255,255,0.06)'
+                fontSize: '0.95rem', fontWeight: 800,
+                padding: '0.8rem 0.9rem', borderRadius: '10px',
+                background: '#6d28d9',
+                border: '1px solid #8b5cf6'
+              }}
+            >
+              <ExternalLink size={17} />
+              <span>الدفع والتجديد عبر إنستا باي (InstaPay)</span>
+            </a>
+
+            <a
+              href={`https://wa.me/${SUPPORT_WA_DIGITS}?text=${whatsappMessage}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.55rem',
+                color: '#ffffff', textDecoration: 'none',
+                fontSize: '0.92rem', fontWeight: 800,
+                padding: '0.72rem 0.9rem', borderRadius: '10px',
+                background: '#16a34a',
+                border: '1px solid #22c55e'
+              }}
+            >
+              <MessageCircle size={17} />
+              <span>تواصل معنا عبر واتساب</span>
+            </a>
+
+            <a
+              href={`tel:${SUPPORT_PHONE_INTL}`}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.55rem',
+                color: '#ffffff', textDecoration: 'none',
+                fontSize: '0.92rem', fontWeight: 700,
+                padding: '0.68rem 0.9rem', borderRadius: '10px',
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.14)'
               }}
             >
               <Phone size={16} />
-              <span dir="ltr">01000000000</span>
-            </a>
-            <a
-              href="mailto:support@asherjobs.com"
-              style={{
-                display: 'flex', alignItems: 'center', gap: '0.6rem',
-                color: '#ffffff', textDecoration: 'none',
-                fontSize: '0.9rem', fontWeight: 600,
-                padding: '0.5rem 0.75rem', borderRadius: '8px',
-                background: 'rgba(255,255,255,0.06)'
-              }}
-            >
-              <Mail size={16} />
-              <span dir="ltr">support@asherjobs.com</span>
+              <span dir="ltr">{SUPPORT_PHONE_LOCAL}</span>
             </a>
           </div>
         </div>

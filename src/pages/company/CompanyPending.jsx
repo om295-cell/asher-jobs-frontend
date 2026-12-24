@@ -105,7 +105,7 @@ export default function CompanyPending() {
             </button>
 
             <a
-              href="https://wa.me/201012345678"
+              href="https://wa.me/201556454666"
               target="_blank"
               rel="noopener noreferrer"
               className="btn"

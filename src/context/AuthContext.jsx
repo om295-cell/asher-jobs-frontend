@@ -72,6 +72,26 @@ export function AuthProvider({ children }) {
     fetchCurrentUser(isSilent);
   }, [fetchCurrentUser]);
 
+  // Silently re-sync auth/profile when tab regains focus so admin changes
+  // (plan upgrades, renewals, blocks, password resets) apply immediately without relogin.
+  useEffect(() => {
+    let lastSync = Date.now();
+    const syncIfStale = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      if (!cookieHelper.get('asher_logged_in')) return;
+      const now = Date.now();
+      if (now - lastSync < 15000) return;
+      lastSync = now;
+      fetchCurrentUser(true);
+    };
+    window.addEventListener('focus', syncIfStale);
+    document.addEventListener('visibilitychange', syncIfStale);
+    return () => {
+      window.removeEventListener('focus', syncIfStale);
+      document.removeEventListener('visibilitychange', syncIfStale);
+    };
+  }, [fetchCurrentUser]);
+
   const login = async (credential, password) => {
     const res = await authApi.login(credential, password);
     if (res.data?.success) {

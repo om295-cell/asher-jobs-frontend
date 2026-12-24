@@ -11,6 +11,7 @@ import {
   Trash2,
   Download,
   Phone,
+  MessageCircle,
   MapPin,
   Briefcase,
   ArrowRight,
@@ -249,6 +250,87 @@ function SearchableJobSelect({
   );
 }
 
+const SUGGESTION_STOP_WORDS = new Set([
+  'في', 'من', 'على', 'الي', 'إلى', 'عن', 'مع', 'او', 'أو', 'و', 'ال', 'خط', 'قسم', 'عام', 'عامه', 'عامة',
+  'of', 'in', 'on', 'at', 'to', 'for', 'and', 'or', 'the', 'a', 'an', 'with'
+]);
+
+function normalizeJobText(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '') // strip Arabic tashkeel
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\-\/_(),.;:]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenizeJobTitle(str = '') {
+  const normalized = normalizeJobText(str);
+  if (!normalized) return [];
+  const words = normalized.split(' ').map((w) => w.replace(/^ال(?=\S{2,})/, ''));
+  return [...new Set(words.filter((w) => w.length >= 2 && !SUGGESTION_STOP_WORDS.has(w)))];
+}
+
+function getSimilarJobs(baseJob, allJobs, excludedIds) {
+  if (!baseJob || !Array.isArray(allJobs) || allJobs.length === 0) return [];
+
+  const baseId = String(baseJob._id);
+  const baseNameNorm = normalizeJobText(`${baseJob.nameAr || ''} ${baseJob.name || ''}`);
+  const baseTokens = tokenizeJobTitle(`${baseJob.nameAr || ''} ${baseJob.name || ''}`);
+  const baseCatId = String(baseJob.categoryId?._id || baseJob.categoryId || '');
+
+  if (baseTokens.length === 0) return [];
+
+  const scored = [];
+  for (const job of allJobs) {
+    const jId = String(job._id);
+    if (jId === baseId || excludedIds.has(jId)) continue;
+
+    const jNameArNorm = normalizeJobText(job.nameAr || '');
+    const jNameEnNorm = normalizeJobText(job.name || '');
+    const jTokens = tokenizeJobTitle(`${job.nameAr || ''} ${job.name || ''}`);
+    if (jTokens.length === 0) continue;
+
+    let tokenMatches = 0;
+    let score = 0;
+
+    for (const bt of baseTokens) {
+      if (jTokens.includes(bt)) {
+        tokenMatches += 1;
+        score += 3;
+      } else if (bt.length >= 4) {
+        const stem = bt.slice(0, Math.min(bt.length, 5));
+        if (jTokens.some((jt) => jt.length >= 4 && (jt.startsWith(stem) || bt.startsWith(jt.slice(0, Math.min(jt.length, 5)))))) {
+          tokenMatches += 1;
+          score += 2;
+        }
+      }
+    }
+
+    if (tokenMatches === 0) {
+      if (
+        (jNameArNorm && baseNameNorm.includes(jNameArNorm) && jNameArNorm.length >= 4) ||
+        (jNameEnNorm && baseNameNorm.includes(jNameEnNorm) && jNameEnNorm.length >= 4)
+      ) {
+        score += 2.5;
+      } else {
+        continue;
+      }
+    }
+
+    const jCatId = String(job.categoryId?._id || job.categoryId || '');
+    if (baseCatId && jCatId === baseCatId) score += 0.5;
+
+    scored.push({ job, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 8).map((s) => s.job);
+}
+
 function createEmptySearchRow(id) {
   return {
     id: id || String(Date.now() + Math.random()),
@@ -372,6 +454,89 @@ export default function CompanyCart() {
     [searchRows, cart]
   );
 
+  // Suggest similar positions sharing words/stem with the 1st selected job title
+  const firstRow = searchRows[0];
+  const firstSelectedJob = useMemo(
+    () => (firstRow?.jobId ? jobs.find((j) => String(j._id) === String(firstRow.jobId)) || null : null),
+    [jobs, firstRow?.jobId]
+  );
+
+  const similarJobSuggestions = useMemo(() => {
+    if (!firstSelectedJob) return [];
+    const excluded = new Set([
+      ...searchRows.map((r) => String(r.jobId || '')).filter(Boolean),
+      ...(Array.isArray(cart) ? cart : []).map((item) => String(item.jobId?._id || item.jobId || '')).filter(Boolean)
+    ]);
+    return getSimilarJobs(firstSelectedJob, jobs, excluded);
+  }, [firstSelectedJob, jobs, searchRows, cart]);
+
+  const handleAddSuggestedJob = (job) => {
+    if (!job) return;
+    const jobIdStr = String(job._id);
+    if (searchRows.some((r) => String(r.jobId) === jobIdStr)) return;
+
+    const emptyIdx = searchRows.findIndex((r, i) => i > 0 && !r.jobId);
+    if (emptyIdx !== -1) {
+      setSearchRows((prev) =>
+        prev.map((r, i) =>
+          i === emptyIdx
+            ? {
+                ...r,
+                jobId: job._id,
+                quantity: firstRow?.quantity || r.quantity || 5,
+                careerLevel: firstRow?.careerLevel ?? r.careerLevel
+              }
+            : r
+        )
+      );
+    } else {
+      if (searchRows.length >= 10) {
+        showToast(isRtl ? 'الحد الأقصى لعمليات البحث المجمعة هو 10 تخصصات' : 'Maximum 10 titles per bulk search', 'warning');
+        return;
+      }
+      setSearchRows((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + Math.random()),
+          jobId: job._id,
+          quantity: firstRow?.quantity || 5,
+          careerLevel: firstRow?.careerLevel || ''
+        }
+      ]);
+    }
+  };
+
+  const handleAddAllSuggestions = () => {
+    if (similarJobSuggestions.length === 0) return;
+    setSearchRows((prev) => {
+      const next = [...prev];
+      const existingIds = new Set(next.map((r) => String(r.jobId || '')).filter(Boolean));
+      const baseQty = prev[0]?.quantity || 5;
+      const baseLevel = prev[0]?.careerLevel || '';
+
+      for (const job of similarJobSuggestions) {
+        const jId = String(job._id);
+        if (existingIds.has(jId)) continue;
+        const emptyIdx = next.findIndex((r, i) => i > 0 && !r.jobId);
+        if (emptyIdx !== -1) {
+          next[emptyIdx] = { ...next[emptyIdx], jobId: job._id, quantity: baseQty, careerLevel: baseLevel };
+          existingIds.add(jId);
+        } else if (next.length < 10) {
+          next.push({
+            id: String(Date.now() + Math.random()),
+            jobId: job._id,
+            quantity: baseQty,
+            careerLevel: baseLevel
+          });
+          existingIds.add(jId);
+        } else {
+          break;
+        }
+      }
+      return next;
+    });
+  };
+
   // Run Bulk Multi-Search and add candidates into cart
   const handleExecuteMultiSearch = async (replace = false) => {
     const validRows = searchRows.filter((r) => r.jobId);
@@ -409,6 +574,29 @@ export default function CompanyCart() {
     } finally {
       setSearching(false);
     }
+  };
+
+  // Record direct Phone / WhatsApp contact (matches CompanySearch)
+  const handleContact = (candidateId, type) => {
+    if (!candidateId) return;
+    companyApi
+      .recordInteraction(candidateId, type)
+      .then(() => {
+        showToast(
+          isRtl ? `تم تسجيل ${type === 'Phone' ? 'الاتصال' : 'واتساب'} بنجاح` : `${type} contact recorded`,
+          'success'
+        );
+      })
+      .catch(() => {});
+  };
+
+  const toWhatsAppUrl = (rawPhone) => {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) return '#';
+    if (digits.startsWith('0020')) return `https://wa.me/${digits.slice(2)}`;
+    if (digits.startsWith('20') && digits.length >= 12) return `https://wa.me/${digits}`;
+    if (digits.startsWith('0')) return `https://wa.me/20${digits.slice(1)}`;
+    return `https://wa.me/20${digits}`;
   };
 
   // Remove specific title from cart
@@ -978,7 +1166,8 @@ export default function CompanyCart() {
             {/* Criteria Rows */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.5rem' }}>
               {searchRows.map((row, idx) => (
-                <div key={row.id} className="cart-builder-row">
+                <React.Fragment key={row.id}>
+                <div className="cart-builder-row">
                   {/* Mobile Row Header (Row # + Delete button) */}
                   <div className="cart-builder-row-header-mobile">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1143,6 +1332,85 @@ export default function CompanyCart() {
                     </button>
                   </div>
                 </div>
+                {idx === 0 && similarJobSuggestions.length > 0 && (
+                  <div
+                    style={{
+                      padding: '0.75rem 0.95rem',
+                      borderRadius: '10px',
+                      background: '#f8fafc',
+                      border: '1px dashed #94a3b8',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.55rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: '#09090b' }}>
+                        <Sparkles size={14} />
+                        <span>
+                          {isRtl
+                            ? `مسميات مشابهة لـ "${firstSelectedJob?.nameAr || firstSelectedJob?.name || ''}" — اضغط لإضافتها:`
+                            : `Similar titles to "${firstSelectedJob?.name || firstSelectedJob?.nameAr || ''}" — click to add:`}
+                        </span>
+                      </div>
+                      {similarJobSuggestions.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={handleAddAllSuggestions}
+                          style={{
+                            padding: '0.2rem 0.6rem',
+                            borderRadius: '6px',
+                            border: '1px solid #09090b',
+                            background: '#09090b',
+                            color: '#ffffff',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {isRtl ? '+ إضافة الكل' : '+ Add All'}
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      {similarJobSuggestions.map((sJob) => (
+                        <button
+                          key={sJob._id}
+                          type="button"
+                          onClick={() => handleAddSuggestedJob(sJob)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            padding: '0.3rem 0.68rem',
+                            borderRadius: '999px',
+                            border: '1px solid #cbd5e1',
+                            background: '#ffffff',
+                            color: '#09090b',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            transition: 'all 0.14s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = '#09090b';
+                            e.currentTarget.style.background = '#09090b';
+                            e.currentTarget.style.color = '#ffffff';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = '#cbd5e1';
+                            e.currentTarget.style.background = '#ffffff';
+                            e.currentTarget.style.color = '#09090b';
+                          }}
+                        >
+                          <Plus size={12} />
+                          <span>{isRtl ? (sJob.nameAr || sJob.name) : (sJob.name || sJob.nameAr)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                </React.Fragment>
               ))}
             </div>
 
@@ -1450,10 +1718,16 @@ export default function CompanyCart() {
                                   </h4>
                                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
                                     {cand.phone && (
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, color: '#09090b' }} dir="ltr">
+                                      <a
+                                        href={`tel:${cand.phone}`}
+                                        onClick={() => handleContact(cand._id, 'Phone')}
+                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, color: '#09090b', textDecoration: 'none', fontFamily: 'monospace' }}
+                                        dir="ltr"
+                                        title={isRtl ? 'اتصال مباشر' : 'Call'}
+                                      >
                                         <Phone size={12} />
                                         <span>{cand.phone}</span>
-                                      </span>
+                                      </a>
                                     )}
                                     {cand.careerLevel && (
                                       <span style={{ background: '#f1f5f9', padding: '0.1rem 0.45rem', borderRadius: '4px', fontWeight: 600 }}>
@@ -1476,23 +1750,75 @@ export default function CompanyCart() {
                                 </div>
                               </div>
 
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.3rem',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  background: '#dcfce7',
-                                  color: '#16a34a',
-                                  padding: '0.25rem 0.6rem',
-                                  borderRadius: '6px',
-                                  border: '1px solid #bbf7d0'
-                                }}
-                              >
-                                <CheckCircle2 size={13} />
-                                <span>{isRtl ? 'جاهز للتصدير' : 'Ready'}</span>
-                              </span>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                {cand.phone && (
+                                  <>
+                                    <a
+                                      href={`tel:${cand.phone}`}
+                                      onClick={() => handleContact(cand._id, 'Phone')}
+                                      title={isRtl ? 'اتصال هاتف' : 'Call'}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.3rem',
+                                        padding: '0.3rem 0.6rem',
+                                        borderRadius: '7px',
+                                        background: '#eff6ff',
+                                        color: '#2563eb',
+                                        border: '1px solid #bfdbfe',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 800,
+                                        textDecoration: 'none'
+                                      }}
+                                    >
+                                      <Phone size={13} />
+                                      <span>{isRtl ? 'اتصال' : 'Call'}</span>
+                                    </a>
+                                    <a
+                                      href={toWhatsAppUrl(cand.phone)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={() => handleContact(cand._id, 'WhatsApp')}
+                                      title={isRtl ? 'مراسلة واتساب' : 'WhatsApp'}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.3rem',
+                                        padding: '0.3rem 0.6rem',
+                                        borderRadius: '7px',
+                                        background: '#ecfdf5',
+                                        color: '#059669',
+                                        border: '1px solid #a7f3d0',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 800,
+                                        textDecoration: 'none'
+                                      }}
+                                    >
+                                      <MessageCircle size={13} />
+                                      <span>{isRtl ? 'واتساب' : 'WhatsApp'}</span>
+                                    </a>
+                                  </>
+                                )}
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    background: '#dcfce7',
+                                    color: '#16a34a',
+                                    padding: '0.25rem 0.6rem',
+                                    borderRadius: '6px',
+                                    border: '1px solid #bbf7d0'
+                                  }}
+                                >
+                                  <CheckCircle2 size={13} />
+                                  <span>{isRtl ? 'جاهز للتصدير' : 'Ready'}</span>
+                                </span>
+                              </div>
                             </div>
                           ))}
                         </div>

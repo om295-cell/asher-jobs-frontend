@@ -19,7 +19,8 @@ import {
   KeyRound,
   UserCheck,
   Receipt,
-  RotateCcw
+  RotateCcw,
+  Trash2
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -200,6 +201,27 @@ export default function AdminCompanyDetail() {
     })
   }
 
+  const handleDeleteCompany = () => {
+    setConfirmModal({
+      open: true,
+      title: isRtl ? 'حذف حساب الشركة' : 'Delete Company',
+      message: isRtl
+        ? `هل أنت متأكد من حذف شركة "${company.companyName}"؟ سيتم إيقاف دخول الحساب وإخفاؤه من قائمة الشركات فوراً.`
+        : `Are you sure you want to delete "${company.companyName}"? Its login will be deactivated immediately.`,
+      confirmText: isRtl ? 'تأكيد الحذف' : 'Delete Company',
+      danger: true,
+      action: async () => {
+        try {
+          await adminApi.deleteCompany(company._id)
+          showToast(isRtl ? 'تم حذف الشركة بنجاح' : 'Company deleted successfully', 'success')
+          navigate('/admin/companies')
+        } catch (err) {
+          showToast(err.response?.data?.message || (isRtl ? 'فشل حذف الشركة' : 'Failed to delete company'), 'error')
+        }
+      }
+    })
+  }
+
   return (
     <div style={{ background: 'var(--bg-page)', minHeight: '85vh' }}>
       <div className="admin-page-shell" style={{ maxWidth: 960 }}>
@@ -279,6 +301,20 @@ export default function AdminCompanyDetail() {
               >
                 {isBlocked ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
                 {isBlocked ? (isRtl ? 'إلغاء الحظر' : 'Unblock') : (isRtl ? 'حظر الحساب' : 'Block')}
+              </button>
+
+              <button
+                onClick={handleDeleteCompany}
+                className="btn"
+                style={{
+                  background: '#fef2f2',
+                  color: '#dc2626',
+                  border: '1px solid #fecaca',
+                  fontWeight: 600
+                }}
+              >
+                <Trash2 size={16} />
+                {isRtl ? 'حذف الشركة' : 'Delete'}
               </button>
             </div>
           </div>

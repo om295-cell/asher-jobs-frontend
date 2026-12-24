@@ -30,6 +30,7 @@ import {
   Download,
   Activity,
   FileSpreadsheet,
+  Trash2,
   X,
   Save,
   Check
@@ -317,6 +318,29 @@ export default function AdminCompanies() {
           fetchAccounts(page);
         } catch (err) {
           showToast(err.response?.data?.message || 'فشل إعادة التعيين', 'error');
+        }
+      }
+    });
+  };
+
+  // Delete Company Handler
+  const handleDeleteCompany = (comp) => {
+    setConfirmModal({
+      open: true,
+      title: 'حذف حساب الشركة',
+      message: `هل أنت متأكد من حذف شركة "${comp.companyName}" نهائياً من قائمة الشركات؟ سيتم إيقاف دخول الحساب وإلغاء جلسته الحالية فوراً.`,
+      confirmText: 'تأكيد الحذف',
+      danger: true,
+      action: async () => {
+        setConfirmModal((prev) => ({ ...prev, open: false }));
+        try {
+          await adminApi.deleteCompany(comp._id);
+          setAccounts((prev) => prev.filter((a) => a._id !== comp._id));
+          setTotal((prev) => Math.max(0, prev - 1));
+          showToast(`تم حذف شركة "${comp.companyName}" بنجاح.`, 'success');
+          fetchAccounts(page);
+        } catch (err) {
+          showToast(err.response?.data?.message || 'فشل حذف الشركة', 'error');
         }
       }
     });
@@ -906,6 +930,17 @@ export default function AdminCompanies() {
                               >
                                 <Eye size={15} />
                               </Link>
+
+                              {/* Delete Company */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCompany(comp)}
+                                className="btn btn-outline btn-sm"
+                                style={{ padding: '0.35rem', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                                title="حذف الشركة"
+                              >
+                                <Trash2 size={15} />
+                              </button>
                             </div>
                           </td>
                         </tr>

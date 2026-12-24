@@ -16,6 +16,11 @@ export const salesApi = {
   createFreeRequest: (payload) => api.post('/sales/free-requests', payload),
   reviewFreeRequest: (id, payload) => api.post(`/sales/free-requests/${id}/review`, payload),
 
+  // Admin-sent sales leads
+  listLeads: (params) => api.get('/sales/leads', { params }),
+  createLead: (payload) => api.post('/sales/leads', payload),
+  cancelLead: (leadId) => api.patch(`/sales/leads/${leadId}/cancel`),
+
   // Super Admin only
   updateConfig: (payload) => api.put('/sales/config', payload),
   listTeams: () => api.get('/sales/teams'),

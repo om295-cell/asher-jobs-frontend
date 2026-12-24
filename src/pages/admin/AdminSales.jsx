@@ -10,6 +10,7 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  Send,
   Settings,
   ShieldCheck,
   Trash2,
@@ -101,6 +102,19 @@ export default function AdminSales() {
 
   const [analytics, setAnalytics] = useState(null)
   const [teams, setTeams] = useState([])
+  const [leads, setLeads] = useState([])
+  const [leadStatusFilter, setLeadStatusFilter] = useState('')
+  const [leadForm, setLeadForm] = useState({
+    companyName: '',
+    contactPerson: '',
+    phone: '',
+    email: '',
+    governorate: 'الشرقية',
+    area: 'العاشر من رمضان',
+    suggestedPlan: 'Basic',
+    assignedToUserId: '',
+    notes: ''
+  })
   const [freeRequests, setFreeRequests] = useState([])
   const [configForm, setConfigForm] = useState({
     commissionRatePct: 10,
@@ -135,7 +149,7 @@ export default function AdminSales() {
     if (isManual) setRefreshing(true)
     else setLoading(true)
     try {
-      const [aRes, tRes, rRes, cRes] = await Promise.all([
+      const [aRes, tRes, rRes, cRes, lRes] = await Promise.all([
         salesApi.getAnalytics({
           period,
           ...(referenceDate ? { referenceDate } : {}),
@@ -146,11 +160,16 @@ export default function AdminSales() {
           ...(statusFilter ? { status: statusFilter } : {}),
           ...(teamFilter ? { teamId: teamFilter } : {})
         }),
-        salesApi.getConfig()
+        salesApi.getConfig(),
+        salesApi.listLeads({
+          ...(leadStatusFilter ? { status: leadStatusFilter } : {}),
+          ...(teamFilter ? { teamId: teamFilter } : {})
+        })
       ])
       setAnalytics(aRes.data?.data || null)
       setTeams(tRes.data?.data || [])
       setFreeRequests(rRes.data?.data || [])
+      setLeads(lRes.data?.data || [])
       if (cRes.data?.data) {
         const cfg = cRes.data.data
         setConfigForm({
@@ -169,13 +188,57 @@ export default function AdminSales() {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [period, referenceDate, teamFilter, statusFilter, notify, isRtl])
+  }, [period, referenceDate, teamFilter, statusFilter, leadStatusFilter, notify, isRtl])
 
   useEffect(() => {
     loadAll(false)
   }, [loadAll])
 
   const pendingCount = useMemo(() => freeRequests.filter((r) => r.status === 'pending').length, [freeRequests])
+  const activeLeadsCount = useMemo(() => leads.filter((l) => l.status === 'assigned').length, [leads])
+  const allSalesMembers = useMemo(() => {
+    const out = []
+    for (const t of teams) {
+      if (t.teamLeaderId) out.push({ ...t.teamLeaderId, teamName: t.name, roleLabel: isRtl ? 'قائد فريق' : 'Leader' })
+      for (const m of (t.memberIds || [])) out.push({ ...m, teamName: t.name, roleLabel: isRtl ? 'مندوب' : 'Agent' })
+    }
+    return out
+  }, [teams, isRtl])
+
+  const handleSendLead = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await salesApi.createLead(leadForm)
+      notify(isRtl ? 'تم إرسال بيانات الشركة إلى عضو المبيعات بنجاح!' : 'Lead sent to sales member!')
+      setLeadForm({
+        companyName: '',
+        contactPerson: '',
+        phone: '',
+        email: '',
+        governorate: 'الشرقية',
+        area: 'العاشر من رمضان',
+        suggestedPlan: 'Basic',
+        assignedToUserId: '',
+        notes: ''
+      })
+      await loadAll(true)
+    } catch (err) {
+      notify(err.response?.data?.message || 'Error', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancelLead = async (leadId) => {
+    try {
+      await salesApi.cancelLead(leadId)
+      notify(isRtl ? 'تم إلغاء البيانات المرسلة.' : 'Lead cancelled.')
+      await loadAll(true)
+    } catch (err) {
+      notify(err.response?.data?.message || 'Error', 'error')
+    }
+  }
   const maxDailySales = useMemo(() => {
     const arr = analytics?.dailyBreakdown || []
     return Math.max(1, ...arr.map((d) => d.paidSales || 0))
@@ -414,6 +477,7 @@ export default function AdminSales() {
         {[
           { id: 'analytics', icon: BarChart3, label: isRtl ? 'التحليلات والأداء' : 'Analytics & Insights' },
           { id: 'teams', icon: Users, label: isRtl ? `الفرق والأعضاء (${teams.length})` : `Teams & Members (${teams.length})` },
+          { id: 'leads', icon: Send, label: isRtl ? 'إرسال بيانات للمبيعات' : 'Send Leads', badge: activeLeadsCount },
           { id: 'approvals', icon: Gift, label: isRtl ? 'اعتماد الاستثناءات المجانية' : 'Free Exception Approvals', badge: pendingCount },
           { id: 'settings', icon: Settings, label: isRtl ? 'إعدادات العمولات والمكافآت' : 'Commission Settings' }
         ].map((item) => {
@@ -568,13 +632,18 @@ export default function AdminSales() {
                           <div style={{ fontSize: '0.76rem', color: '#d4d4d8', marginBottom: '0.35rem' }}>
                             {isRtl ? `عمولة الفريق (${configForm.tlTeamOverrideRatePct}%): ${fmtEgp(t.leader.teamOverrideCommission)}` : `Override: ${fmtEgp(t.leader.teamOverrideCommission)}`}
                           </div>
-                          <div style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: 4, color: t.leader.currentMonthUnlocked ? '#86efac' : '#fca5a5', marginBottom: '0.35rem' }}>
+                          <div style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: 4, color: t.leader.currentMonthUnlocked ? '#86efac' : '#fca5a5', marginBottom: '0.3rem' }}>
                             {t.leader.currentMonthUnlocked ? <Unlock size={12} /> : <Lock size={12} />}
                             <span>
                               {t.leader.currentMonthUnlocked
                                 ? (isRtl ? `مبيعاته محتسبة: ${fmtEgp(t.leader.ownCountedSales)}` : `Counted solo: ${fmtEgp(t.leader.ownCountedSales)}`)
                                 : (isRtl ? `غير محتسبة: ${fmtEgp(t.leader.ownUncountedSales)}` : `Uncounted: ${fmtEgp(t.leader.ownUncountedSales)}`)}
                             </span>
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: (t.leader.netGiftEarned || 0) > 0 ? '#86efac' : '#a1a1aa', marginBottom: '0.35rem', fontWeight: 700 }}>
+                            {(t.leader.netGiftEarned || 0) > 0
+                              ? (isRtl ? `🎁 مكافأة صافية: ${fmtEgp(t.leader.netGiftEarned)}` : `🎁 Net gift: ${fmtEgp(t.leader.netGiftEarned)}`)
+                              : (isRtl ? `مكافأة الهدف: ${fmtEgp(0)}` : `Net gift: ${fmtEgp(0)}`)}
                           </div>
                           <div style={{ fontWeight: 900, fontSize: '1.08rem', borderTop: '1px solid #27272a', paddingTop: '0.4rem' }}>
                             {isRtl ? 'الإجمالي: ' : 'Total: '}{fmtEgp(t.leader.totalEarnings)}
@@ -837,6 +906,129 @@ export default function AdminSales() {
           )}
 
           {/* ================================================================ */}
+          {/* TAB: SEND COMPANY LEADS TO SALES MEMBERS (SUPER ADMIN ONLY)      */}
+          {/* ================================================================ */}
+          {tab === 'leads' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+              <form onSubmit={handleSendLead} style={cardStyle}>
+                <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.02rem', fontWeight: 900 }}>
+                  {isRtl ? 'إرسال بيانات شركة لعضو مبيعات محدد' : 'Send Company Lead to a Sales Member'}
+                </h3>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: '#52525b' }}>
+                  {isRtl
+                    ? 'اختر المندوب أو قائد الفريق وأرسل له بيانات العميل — بمجرد إنشائه للحساب أو التجديد، تُحسب الصفقة تلقائياً ضمن هدفه وعمولته. لا يمكن لقائد الفريق تحويل الحساب لشخص آخر.'
+                    : 'Assign lead data directly to a sales member — once they create or renew the account, it automatically counts toward their target & commission.'}
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))', gap: '0.8rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'إرسال إلى عضو المبيعات *' : 'Assign To Member *'}</label>
+                    <select required style={inputStyle} value={leadForm.assignedToUserId} onChange={(e) => setLeadForm({ ...leadForm, assignedToUserId: e.target.value })}>
+                      <option value="">{isRtl ? 'اختر مندوباً أو قائد فريق...' : 'Select sales member...'}</option>
+                      {allSalesMembers.map((m) => (
+                        <option key={m._id} value={m._id}>{m.fullName} — {m.roleLabel} ({m.teamName})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'اسم الشركة / المصنع *' : 'Company Name *'}</label>
+                    <input required style={inputStyle} value={leadForm.companyName} onChange={(e) => setLeadForm({ ...leadForm, companyName: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'مسؤول التواصل (HR)' : 'Contact Person'}</label>
+                    <input style={inputStyle} value={leadForm.contactPerson} onChange={(e) => setLeadForm({ ...leadForm, contactPerson: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'رقم الهاتف المصري *' : 'Phone *'}</label>
+                    <input required dir="ltr" placeholder="010XXXXXXXX" style={inputStyle} value={leadForm.phone} onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'البريد الإلكتروني (اختياري)' : 'Email'}</label>
+                    <input type="email" dir="ltr" style={inputStyle} value={leadForm.email} onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'الباقة المقترحة' : 'Suggested Plan'}</label>
+                    <select style={inputStyle} value={leadForm.suggestedPlan} onChange={(e) => setLeadForm({ ...leadForm, suggestedPlan: e.target.value })}>
+                      <option value="Basic">Basic</option>
+                      <option value="Gold">Gold</option>
+                      <option value="Platinum">Platinum</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'المحافظة' : 'Governorate'}</label>
+                    <input style={inputStyle} value={leadForm.governorate} onChange={(e) => setLeadForm({ ...leadForm, governorate: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'المنطقة' : 'Area'}</label>
+                    <input style={inputStyle} value={leadForm.area} onChange={(e) => setLeadForm({ ...leadForm, area: e.target.value })} />
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'ملاحظات للمندوب (اختياري)' : 'Notes for rep'}</label>
+                    <textarea rows={2} style={inputStyle} value={leadForm.notes} onChange={(e) => setLeadForm({ ...leadForm, notes: e.target.value })} />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.9rem' }}>
+                  <button type="submit" disabled={saving || allSalesMembers.length === 0} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.62rem 1.3rem', borderRadius: '10px', border: 'none', background: '#000', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
+                    <Send size={15} />
+                    <span>{saving ? (isRtl ? 'جاري الإرسال...' : 'Sending...') : (isRtl ? 'إرسال البيانات' : 'Send Lead')}</span>
+                  </button>
+                </div>
+              </form>
+
+              <div style={{ ...cardStyle, overflowX: 'auto' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginBottom: '0.85rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 900 }}>{isRtl ? 'سجل البيانات المرسلة' : 'Sent Leads History'}</h3>
+                  <select value={leadStatusFilter} onChange={(e) => setLeadStatusFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', minWidth: 150, padding: '0.38rem 0.65rem' }}>
+                    <option value="">{isRtl ? 'كل الحالات' : 'All Statuses'}</option>
+                    <option value="assigned">{isRtl ? 'قيد المتابعة' : 'Assigned'}</option>
+                    <option value="converted">{isRtl ? 'تم التحويل' : 'Converted'}</option>
+                    <option value="cancelled">{isRtl ? 'ملغى' : 'Cancelled'}</option>
+                  </select>
+                </div>
+                {leads.length === 0 ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#71717a' }}>{isRtl ? 'لا توجد بيانات مرسلة بعد.' : 'No leads sent yet.'}</div>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1.5px solid #e4e4e7', textAlign: isRtl ? 'right' : 'left', color: '#52525b' }}>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'الشركة' : 'Company'}</th>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'المندوب' : 'Member'}</th>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'الفريق' : 'Team'}</th>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'الباقة' : 'Plan'}</th>
+                        <th style={{ padding: '0.55rem' }}>{isRtl ? 'الحالة' : 'Status'}</th>
+                        <th style={{ padding: '0.55rem' }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {leads.map((l) => (
+                        <tr key={l._id} style={{ borderBottom: '1px solid #f4f4f5' }}>
+                          <td style={{ padding: '0.55rem', fontWeight: 700 }}>{l.companyName}</td>
+                          <td style={{ padding: '0.55rem' }} dir="ltr">{l.phone}</td>
+                          <td style={{ padding: '0.55rem' }}>{l.assignedToUserId?.fullName || '—'}</td>
+                          <td style={{ padding: '0.55rem' }}>{l.teamId?.name || '—'}</td>
+                          <td style={{ padding: '0.55rem' }}>{l.suggestedPlan}</td>
+                          <td style={{ padding: '0.55rem' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '999px', background: l.status === 'converted' ? '#dcfce7' : l.status === 'cancelled' ? '#fee2e2' : '#fef3c7', color: l.status === 'converted' ? '#166534' : l.status === 'cancelled' ? '#991b1b' : '#92400e' }}>
+                              {l.status === 'converted' ? (isRtl ? 'تم البيع ✓' : 'Converted ✓') : l.status === 'cancelled' ? (isRtl ? 'ملغى' : 'Cancelled') : (isRtl ? 'قيد المتابعة' : 'Assigned')}
+                            </span>
+                          </td>
+                          <td style={{ padding: '0.55rem' }}>
+                            {l.status === 'assigned' && (
+                              <button type="button" onClick={() => handleCancelLead(l._id)} style={{ padding: '0.28rem 0.65rem', borderRadius: '6px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}>
+                                {isRtl ? 'إلغاء' : 'Cancel'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================ */}
           {/* TAB 4: COMMISSION & RULES SETTINGS                               */}
           {/* ================================================================ */}
           {tab === 'settings' && (
@@ -892,7 +1084,7 @@ export default function AdminSales() {
                       : `Comm: ${fmtEgp(Math.round(configForm.agentMonthlyTargetEgp * configForm.commissionRatePct / 100))} + Gift: ${fmtEgp(configForm.netGiftEgp)} = ${fmtEgp(Math.round(configForm.agentMonthlyTargetEgp * configForm.commissionRatePct / 100) + Number(configForm.netGiftEgp))}`}
                   </div>
                   <div style={{ marginTop: '0.6rem' }}>• {isRtl ? `قائد الفريق يحصل على ${configForm.tlTeamOverrideRatePct}% على إجمالي مبيعات الـ 3 مناديب.` : `Team Leader earns ${configForm.tlTeamOverrideRatePct}% on all 3 agents' paid sales.`}</div>
-                  <div>• {isRtl ? `مبيعات قائد الفريق الشخصية تُحتسب بـ ${configForm.tlSoloBonusRatePct}% فقط بعد تحقيق كل مناديب الفريق لهدفهم الشهري.` : `Leader's own sales count at ${configForm.tlSoloBonusRatePct}% only after all agents hit their target.`}</div>
+                  <div>• {isRtl ? `عند تحقيق كل مناديب الفريق لهدفهم الشهري: يحصل قائد الفريق أيضاً على المكافأة الصافية (${fmtEgp(configForm.netGiftEgp)}) وتُحتسب مبيعاته الشخصية بـ ${configForm.tlSoloBonusRatePct}%.` : `When all agents hit target: the Team Leader also unlocks the ${fmtEgp(configForm.netGiftEgp)} net gift and earns ${configForm.tlSoloBonusRatePct}% on his own sales.`}</div>
                   <div>• {isRtl ? `كل مندوب له ${configForm.monthlyFreeExceptionsLimit} استثناءات مجانية شهرياً (بحد أقصى ${configForm.annualCompanyFreeLimit} مرات/سنة لنفس الشركة) وبموافقة القائد.` : `Each rep gets ${configForm.monthlyFreeExceptionsLimit} free 1-month exceptions/month (max ${configForm.annualCompanyFreeLimit}/year per company), requiring TL approval.`}</div>
                 </div>
               </div>

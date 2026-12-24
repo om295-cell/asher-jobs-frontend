@@ -9,6 +9,7 @@ import {
   Copy,
   Gift,
   Globe,
+  Inbox,
   Lock,
   LogOut,
   Plus,
@@ -106,13 +107,15 @@ export default function SalesPortal() {
   const navigate = useNavigate()
   const isLeader = role === 'sales_leader'
 
-  const [activeTab, setActiveTab] = useState('analytics') // analytics | company | exceptions
+  const [activeTab, setActiveTab] = useState('analytics') // analytics | leads | company | exceptions
   const [period, setPeriod] = useState('monthly')
   const [referenceDate, setReferenceDate] = useState('')
   const [leaderView, setLeaderView] = useState('team') // team | own | <agentId>
 
   const [analytics, setAnalytics] = useState(null)
+  const [leads, setLeads] = useState([])
   const [freeRequests, setFreeRequests] = useState([])
+  const [activeLead, setActiveLead] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [toast, setToast] = useState({ type: '', text: '' })
@@ -138,7 +141,6 @@ export default function SalesPortal() {
     durationDays: 30,
     amountEgp: 500,
     paymentMethod: 'cash',
-    assignToUserId: '',
     notes: '',
     reason: ''
   })
@@ -146,7 +148,6 @@ export default function SalesPortal() {
   // Review free request state (TL)
   const [reviewingReq, setReviewingReq] = useState(null)
   const [reviewNotes, setReviewNotes] = useState('')
-  const [assignBusyId, setAssignBusyId] = useState('')
 
   const notify = useCallback((text, type = 'success') => {
     setToast({ text, type })
@@ -157,12 +158,14 @@ export default function SalesPortal() {
     if (isManual) setRefreshing(true)
     else setLoading(true)
     try {
-      const [aRes, rRes] = await Promise.all([
+      const [aRes, rRes, lRes] = await Promise.all([
         salesApi.getAnalytics({ period, ...(referenceDate ? { referenceDate } : {}) }),
-        salesApi.listFreeRequests()
+        salesApi.listFreeRequests(),
+        salesApi.listLeads()
       ])
       setAnalytics(aRes.data?.data || null)
       setFreeRequests(rRes.data?.data || [])
+      setLeads(lRes.data?.data || [])
     } catch (err) {
       notify(err.response?.data?.message || (isRtl ? 'تعذر تحميل البيانات' : 'Failed to load data'), 'error')
     } finally {
@@ -181,6 +184,10 @@ export default function SalesPortal() {
   const pendingFreeCount = useMemo(
     () => freeRequests.filter((r) => r.status === 'pending').length,
     [freeRequests]
+  )
+  const pendingLeadsCount = useMemo(
+    () => leads.filter((l) => l.status === 'assigned').length,
+    [leads]
   )
 
   const handleLogout = async () => {
@@ -207,24 +214,47 @@ export default function SalesPortal() {
     }
   }
 
-  const openAction = (kind, company = null) => {
-    const plan = company?.subscriptionPlan || 'Basic'
+  const openAction = (kind, company = null, leadOverride = null) => {
+    const lead = leadOverride || activeLead
+    const plan = company?.subscriptionPlan || lead?.suggestedPlan || 'Basic'
     const planObj = PLAN_OPTIONS.find((p) => p.value === plan) || PLAN_OPTIONS[0]
     setActionMode({ kind, company })
     setForm((prev) => ({
       ...prev,
-      phone: company?.phone || lookupPhone.trim(),
-      companyName: company?.companyName || '',
-      contactPerson: company?.contactPerson || '',
-      email: company?.email || '',
+      phone: company?.phone || lead?.phone || lookupPhone.trim(),
+      companyName: company?.companyName || lead?.companyName || '',
+      contactPerson: company?.contactPerson || lead?.contactPerson || '',
+      email: company?.email || lead?.email || '',
+      governorate: company?.governorate || lead?.governorate || 'الشرقية',
+      area: company?.area || lead?.area || 'العاشر من رمضان',
       planName: plan,
       durationDays: 30,
       amountEgp: planObj.defaultPrice,
       paymentMethod: 'cash',
-      assignToUserId: '',
-      notes: '',
+      notes: lead?.notes || '',
       reason: ''
     }))
+  }
+
+  const handleStartLeadConversion = async (lead) => {
+    setActiveLead(lead)
+    setLookupPhone(lead.phone)
+    setActiveTab('company')
+    setCheckingPhone(true)
+    setActionMode(null)
+    try {
+      const res = await salesApi.checkCompanyPhone(lead.phone)
+      const data = res.data?.data || { exists: false, companies: [] }
+      setPhoneResult(data)
+      if (!data.exists) {
+        openAction('new_paid', null, lead)
+      }
+    } catch (err) {
+      notify(err.response?.data?.message || (isRtl ? 'تعذر التحقق من الرقم.' : 'Phone check failed.'), 'error')
+      openAction('new_paid', null, lead)
+    } finally {
+      setCheckingPhone(false)
+    }
   }
 
   const handleSubmitAction = async (e) => {
@@ -246,7 +276,7 @@ export default function SalesPortal() {
           amountEgp: Number(form.amountEgp),
           paymentMethod: form.paymentMethod,
           notes: form.notes,
-          ...(isLeader && form.assignToUserId ? { assignToUserId: form.assignToUserId } : {})
+          ...(activeLead?._id ? { leadId: activeLead._id } : {})
         })
         const data = res.data?.data
         if (data?.credentials) {
@@ -255,7 +285,8 @@ export default function SalesPortal() {
             ...data.credentials
           })
         }
-        notify(isRtl ? 'تم إنشاء حساب الشركة وتسجيل البيع بنجاح!' : 'Company created and sale recorded!')
+        setActiveLead(null)
+        notify(isRtl ? 'تم إنشاء حساب الشركة وتسجيل البيع في أرقامك بنجاح!' : 'Company created and sale added to your numbers!')
       } else if (actionMode.kind === 'renew_paid') {
         await salesApi.renewPaidCompany(actionMode.company._id, {
           planName: form.planName,
@@ -263,9 +294,10 @@ export default function SalesPortal() {
           amountEgp: Number(form.amountEgp),
           paymentMethod: form.paymentMethod,
           notes: form.notes,
-          ...(isLeader && form.assignToUserId ? { assignToUserId: form.assignToUserId } : {})
+          ...(activeLead?._id ? { leadId: activeLead._id } : {})
         })
-        notify(isRtl ? 'تم تجديد الاشتراك المدفوع وتسجيل البيع بنجاح!' : 'Paid subscription renewed!')
+        setActiveLead(null)
+        notify(isRtl ? 'تم تجديد الاشتراك المدفوع وتسجيل البيع في أرقامك بنجاح!' : 'Paid subscription renewed and added to your numbers!')
       } else if (actionMode.kind === 'new_free') {
         await salesApi.createFreeRequest({
           requestType: 'new_account',
@@ -300,20 +332,6 @@ export default function SalesPortal() {
       notify(err.response?.data?.message || (isRtl ? 'حدث خطأ أثناء تنفيذ العملية.' : 'Operation failed.'), 'error')
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  const handleAssignCompany = async (companyId, targetMemberId) => {
-    if (!targetMemberId) return
-    setAssignBusyId(companyId)
-    try {
-      await salesApi.assignCompany(companyId, targetMemberId)
-      notify(isRtl ? 'تم إسناد الحساب لعضو الفريق بنجاح.' : 'Company assigned successfully.')
-      await loadData(true)
-    } catch (err) {
-      notify(err.response?.data?.message || (isRtl ? 'تعذر إسناد الحساب.' : 'Assignment failed.'), 'error')
-    } finally {
-      setAssignBusyId('')
     }
   }
 
@@ -515,6 +533,12 @@ export default function SalesPortal() {
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
           {[
             { id: 'analytics', icon: BarChart3, label: isRtl ? 'الأداء والتحليلات' : 'Performance & Analytics' },
+            {
+              id: 'leads',
+              icon: Inbox,
+              label: isRtl ? 'بيانات من الإدارة' : 'Admin Leads',
+              badge: pendingLeadsCount
+            },
             { id: 'company', icon: Building2, label: isRtl ? 'إضافة / تجديد شركة' : 'Add / Renew Company' },
             {
               id: 'exceptions',
@@ -731,7 +755,11 @@ export default function SalesPortal() {
                           <div style={{ ...cardStyle, background: '#000000', color: '#ffffff' }}>
                             <div style={{ fontSize: '0.78rem', opacity: 0.78, fontWeight: 700 }}>{isRtl ? 'إجمالي مستحقاتي كقائد فريق' : 'My Total Leader Earnings'}</div>
                             <div style={{ fontSize: '1.55rem', fontWeight: 900, margin: '0.3rem 0' }}>{fmtEgp(myTeam.leader?.totalEarnings)}</div>
-                            <div style={{ fontSize: '0.73rem', color: '#d4d4d8' }}>{isRtl ? `${myTeam.totalDeals} صفقة مدفوعة · ${myTeam.totalFreeDeals} استثناء` : `${myTeam.totalDeals} paid deals · ${myTeam.totalFreeDeals} free`}</div>
+                            <div style={{ fontSize: '0.74rem', color: (myTeam.leader?.netGiftEarned || 0) > 0 ? '#86efac' : '#d4d4d8', fontWeight: 700 }}>
+                              {(myTeam.leader?.netGiftEarned || 0) > 0
+                                ? (isRtl ? `🎁 تشمل مكافأة صافية: ${fmtEgp(myTeam.leader.netGiftEarned)}` : `🎁 Includes net gift: ${fmtEgp(myTeam.leader.netGiftEarned)}`)
+                                : (isRtl ? `المكافأة الصافية (${fmtEgp(cfg.netGiftEgp)}) تُفتح عند تحقيق كل المناديب للتارجت` : `Net gift (${fmtEgp(cfg.netGiftEgp)}) unlocks when all agents hit target`)}
+                            </div>
                           </div>
                         </div>
 
@@ -875,11 +903,11 @@ export default function SalesPortal() {
                   )}
                 </div>
 
-                {/* Accounts Table (Leader can assign/send accounts to members!) */}
+                {/* Accounts Table (Read-only ownership — only Super Admin assigns leads/accounts) */}
                 <div style={{ ...cardStyle, overflowX: 'auto' }}>
                   <h3 style={{ margin: '0 0 0.85rem', fontSize: '0.95rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <UserCheck size={17} />
-                    <span>{isLeader ? (isRtl ? 'حسابات الفريق (يمكنك تحويل/إسناد الحساب لأي عضو)' : 'Team Accounts (Assign to Members)') : (isRtl ? 'الحسابات المسندة لي' : 'My Assigned Companies')}</span>
+                    <span>{isLeader ? (isRtl ? 'حسابات الفريق (عرض فقط)' : 'Team Accounts (Read-Only)') : (isRtl ? 'الحسابات المسندة لي' : 'My Assigned Companies')}</span>
                   </h3>
                   {(analytics.assignedCompanies || []).length === 0 ? (
                     <div style={{ padding: '1.5rem', textAlign: 'center', color: '#71717a', fontSize: '0.86rem' }}>
@@ -893,7 +921,7 @@ export default function SalesPortal() {
                           <th style={{ padding: '0.6rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
                           <th style={{ padding: '0.6rem' }}>{isRtl ? 'الباقة' : 'Plan'}</th>
                           <th style={{ padding: '0.6rem' }}>{isRtl ? 'انتهاء الاشتراك' : 'Expiry'}</th>
-                          {isLeader && <th style={{ padding: '0.6rem' }}>{isRtl ? 'المسند إليه / إرسال إلى' : 'Assigned To / Reassign'}</th>}
+                          {isLeader && <th style={{ padding: '0.6rem' }}>{isRtl ? 'المسؤول عن الحساب' : 'Owner'}</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -904,19 +932,8 @@ export default function SalesPortal() {
                             <td style={{ padding: '0.6rem' }}>{c.subscriptionPlan}</td>
                             <td style={{ padding: '0.6rem' }} dir="ltr">{fmtDate(c.subscriptionEndDate)}</td>
                             {isLeader && (
-                              <td style={{ padding: '0.6rem' }}>
-                                <select
-                                  disabled={assignBusyId === c._id}
-                                  value={c.assignedToSalesUserId?._id || ''}
-                                  onChange={(e) => handleAssignCompany(c._id, e.target.value)}
-                                  style={{ ...inputStyle, width: 'auto', minWidth: 160, padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
-                                >
-                                  <option value="">{isRtl ? 'اختر عضواً...' : 'Select member...'}</option>
-                                  {myTeam?.leader && <option value={myTeam.leader._id}>{myTeam.leader.fullName} ({isRtl ? 'القائد' : 'Leader'})</option>}
-                                  {(myTeam?.agents || []).map((a) => (
-                                    <option key={a._id} value={a._id}>{a.fullName}</option>
-                                  ))}
-                                </select>
+                              <td style={{ padding: '0.6rem', fontWeight: 700, color: '#3f3f46' }}>
+                                {c.assignedToSalesUserId?.fullName || '—'}
                               </td>
                             )}
                           </tr>
@@ -925,6 +942,68 @@ export default function SalesPortal() {
                     </table>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* TAB: ADMIN-SENT LEADS (ONLY FOR THIS SALESPERSON)              */}
+            {/* ============================================================== */}
+            {activeTab === 'leads' && (
+              <div style={cardStyle}>
+                <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Inbox size={18} />
+                  <span>{isRtl ? 'بيانات شركات مرسلة لك من الإدارة' : 'Company Leads Sent by Super Admin'}</span>
+                </h2>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: '#52525b' }}>
+                  {isRtl
+                    ? 'عندما تقوم بإنشاء حساب الشركة أو تجديد اشتراكها من هذه القائمة، يُضاف البيع مباشرةً إلى هدفك وعمولتك.'
+                    : 'When you create or renew a company account from this list, the sale is credited directly to your target & commission.'}
+                </p>
+
+                {leads.length === 0 ? (
+                  <div style={{ padding: '2.5rem', textAlign: 'center', color: '#71717a', fontSize: '0.88rem' }}>
+                    {isRtl ? 'لا توجد بيانات مرسلة لك من الإدارة حالياً.' : 'No leads assigned to you yet.'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))', gap: '0.9rem' }}>
+                    {leads.map((lead) => (
+                      <div key={lead._id} style={{ border: '1.5px solid #e4e4e7', borderRadius: '12px', padding: '1rem', background: lead.status === 'assigned' ? '#ffffff' : '#fafafa' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                          <div>
+                            <div style={{ fontWeight: 900, fontSize: '0.96rem' }}>{lead.companyName}</div>
+                            <div style={{ fontSize: '0.78rem', color: '#52525b' }}>{lead.contactPerson || '—'}</div>
+                          </div>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '0.16rem 0.52rem', borderRadius: '999px', background: lead.status === 'converted' ? '#dcfce7' : lead.status === 'cancelled' ? '#fee2e2' : '#fef3c7', color: lead.status === 'converted' ? '#166534' : lead.status === 'cancelled' ? '#991b1b' : '#92400e' }}>
+                            {lead.status === 'converted' ? (isRtl ? 'تم التحويل لحساب ✓' : 'Converted ✓') : lead.status === 'cancelled' ? (isRtl ? 'ملغى' : 'Cancelled') : (isRtl ? 'بانتظار التنفيذ' : 'Assigned')}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#3f3f46', lineHeight: 1.7, marginBottom: '0.65rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <strong dir="ltr">{lead.phone}</strong>
+                            <CopyButton text={lead.phone} isRtl={isRtl} />
+                          </div>
+                          {lead.email && <div dir="ltr" style={{ color: '#52525b' }}>{lead.email}</div>}
+                          <div>{lead.governorate} — {lead.area} · {isRtl ? 'الباقة المقترحة:' : 'Suggested:'} <strong>{lead.suggestedPlan}</strong></div>
+                          {lead.notes && (
+                            <div style={{ marginTop: '0.35rem', padding: '0.45rem 0.6rem', background: '#f4f4f5', borderRadius: '8px', fontSize: '0.78rem' }}>
+                              {lead.notes}
+                            </div>
+                          )}
+                        </div>
+                        {lead.status === 'assigned' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartLeadConversion(lead)}
+                            style={{ width: '100%', padding: '0.58rem', borderRadius: '8px', border: 'none', background: '#000', color: '#fff', fontWeight: 800, fontSize: '0.83rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+                          >
+                            <Plus size={15} />
+                            <span>{isRtl ? 'إنشاء الحساب / تجديد وإضافة للهدف' : 'Create / Renew & Credit My Target'}</span>
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1127,17 +1206,6 @@ export default function SalesPortal() {
                               <option value="bank_transfer">{isRtl ? 'تحويل بنكي' : 'Bank Transfer'}</option>
                             </select>
                           </div>
-                          {isLeader && (
-                            <div>
-                              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>{isRtl ? 'احتساب البيع لـ (اختياري)' : 'Credit Sale To'}</label>
-                              <select style={inputStyle} value={form.assignToUserId} onChange={(e) => setForm({ ...form, assignToUserId: e.target.value })}>
-                                <option value="">{isRtl ? 'نفسي (قائد الفريق)' : 'Myself (Leader)'}</option>
-                                {(myTeam?.agents || []).map((a) => (
-                                  <option key={a._id} value={a._id}>{a.fullName}</option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
                         </>
                       )}
 

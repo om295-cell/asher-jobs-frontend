@@ -28,6 +28,7 @@ export const adminApi = {
   approveCompany: (id) => api.patch(`/admin/companies/${id}/approve`),
   rejectCompany: (id, reason) => api.patch(`/admin/companies/${id}/reject`, { reason }),
   toggleBlockCompany: (id, isBlocked, blockReason) => api.patch(`/admin/companies/${id}/block`, { isBlocked, blockReason }),
+  deleteCompany: (id) => api.delete(`/admin/companies/${id}`),
   updateCompanySubscription: (id, data) => api.patch(`/admin/companies/${id}/subscription`, data),
   getCompanyOrders: (id) => api.get(`/admin/companies/${id}/orders`),
   updateCompanyOrderStatus: (id, orderId, status, reason) => api.patch(`/admin/companies/${id}/orders/${orderId}/status`, { status, reason }),

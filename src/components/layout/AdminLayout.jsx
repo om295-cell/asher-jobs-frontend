@@ -24,6 +24,7 @@ import {
   Shield,
   ShoppingCart,
   Sparkles,
+  TrendingUp,
   Users,
   X
 } from 'lucide-react'
@@ -149,6 +150,7 @@ export default function AdminLayout({ children }) {
       id: 'ops',
       title: isRtl ? 'العمليات والتدقيق' : 'Operations & Audit',
       items: [
+        { to: '/admin/sales', label: isRtl ? 'فرق المبيعات والعمولات' : 'Sales Teams', icon: TrendingUp },
         { to: '/admin/job-links', label: isRtl ? 'روابط واتساب الذكية' : 'WhatsApp Links', icon: Link2 },
         { to: '/admin/recommendations', label: isRtl ? 'طلبات الترشيح' : 'Nominations', icon: FileCheck, badge: badges.pendingRecommendations },
         { to: '/admin/notifications', label: isRtl ? 'الإشعارات والتدقيق' : 'Notifications', icon: Bell, badge: badges.unreadNotifications },
@@ -180,6 +182,7 @@ export default function AdminLayout({ children }) {
       { match: /^\/admin\/jobs$/, parent: null, label: isRtl ? 'الوظائف والمراجعة' : 'Jobs & Title Review' },
       { match: /^\/admin\/categories$/, parent: null, label: isRtl ? 'القطاعات الوظيفية' : 'Job Categories' },
       { match: /^\/admin\/job-links$/, parent: null, label: isRtl ? 'روابط واتساب الذكية' : 'WhatsApp Links' },
+      { match: /^\/admin\/sales$/, parent: null, label: isRtl ? 'فرق المبيعات والعمولات' : 'Sales Teams & Commissions' },
       { match: /^\/admin\/recommendations$/, parent: null, label: isRtl ? 'طلبات الترشيح' : 'Nominations' },
       { match: /^\/admin\/notifications$/, parent: null, label: isRtl ? 'الإشعارات والتدقيق' : 'Notifications & Conflicts' },
       { match: /^\/admin\/recruitment-requests\/.+/, parent: { to: '/admin/recruitment-requests', label: isRtl ? 'طلبات التوظيف' : 'Requests' }, label: isRtl ? 'تفاصيل الطلب' : 'Request Details' },

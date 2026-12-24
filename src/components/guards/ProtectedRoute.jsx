@@ -14,6 +14,7 @@ export default function ProtectedRoute({ children, roles }) {
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (roles && !roles.includes(role)) {
     if (role === 'admin') return <Navigate to="/admin/dashboard" replace />
+    if (role === 'sales_leader' || role === 'sales_agent') return <Navigate to="/sales/dashboard" replace />
     if (role === 'company') return <Navigate to="/company/search" replace />
     return <Navigate to="/candidate/dashboard" replace />
   }

@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  TrendingUp,
   Users
 } from 'lucide-react'
 import { useLanguage } from '../../context/LanguageContext'
@@ -167,6 +168,7 @@ export default function AdminDashboard() {
     { to: '/admin/search', icon: Search, title: isRtl ? 'البحث عن مرشحين' : 'Search Candidates', desc: isRtl ? 'واجهة البحث المطابقة لباقة Platinum' : 'Exact Platinum search view', tag: 'Platinum' },
     { to: '/admin/cart', icon: ShoppingCart, title: isRtl ? 'سلة المرشحين' : 'Candidate Cart', desc: isRtl ? 'تجميع وتصدير متعدد التخصصات' : 'Multi-title export cart', tag: 'Platinum' },
     { to: '/admin/browse', icon: Sparkles, title: isRtl ? 'تصفح VIP المباشر' : 'VIP Browse', desc: isRtl ? 'استعراض بطاقات المرشحين فرادى' : '1-by-1 candidate browsing', tag: 'Platinum' },
+    { to: '/admin/sales', icon: TrendingUp, title: isRtl ? 'فرق المبيعات والعمولات' : 'Sales Teams', desc: isRtl ? 'إدارة الفرق والأداء والموافقات المجانية' : 'Teams, targets, commissions & approvals', tag: 'New' },
     { to: '/admin/job-links', icon: Link2, title: isRtl ? 'روابط واتساب الذكية' : 'WhatsApp Job Links', desc: isRtl ? 'استخراج الإعلانات وتوليد روابط تقديم' : 'Extract posts & generate links' },
     { to: '/admin/candidates?import=true', icon: FileSpreadsheet, title: isRtl ? 'استيراد Excel' : 'Excel Import', desc: isRtl ? 'رفع وتحليل قواعد بيانات المرشحين' : 'Bulk spreadsheet ingestion' },
     { to: '/admin/categories', icon: Layers, title: isRtl ? 'القطاعات الوظيفية' : 'Categories', desc: isRtl ? 'تنظيم وترتيب تصنيفات المهن' : 'Organize job sectors' },

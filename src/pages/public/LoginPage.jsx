@@ -86,6 +86,7 @@ export default function LoginPage() {
       showToast(isRtl ? 'تم تسجيل الدخول بنجاح' : 'Logged in successfully', 'success')
       const role = data.user?.role
       if (role === 'admin') navigate('/admin/dashboard')
+      else if (role === 'sales_leader' || role === 'sales_agent') navigate('/sales/dashboard')
       else if (role === 'company') {
         const status = data.profile?.verificationStatus
         if (status === 'Approved') navigate('/company/search')

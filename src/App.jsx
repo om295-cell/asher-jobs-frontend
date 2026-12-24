@@ -8,6 +8,7 @@ import PublicRoutes from './routes/PublicRoutes'
 import CandidateRoutes from './routes/CandidateRoutes'
 import CompanyRoutes from './routes/CompanyRoutes'
 import AdminRoutes from './routes/AdminRoutes'
+import SalesRoutes from './routes/SalesRoutes'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
                 {CandidateRoutes()}
                 {CompanyRoutes()}
                 {AdminRoutes()}
+                {SalesRoutes()}
               </Routes>
             </BrowserRouter>
           </AuthProvider>

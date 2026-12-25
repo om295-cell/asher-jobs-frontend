@@ -10,6 +10,7 @@ import {
   Gift,
   Globe,
   Inbox,
+  KeyRound,
   Lock,
   LogOut,
   Plus,
@@ -117,6 +118,8 @@ export default function SalesPortal() {
   const [livePlans, setLivePlans] = useState([])
   const [leads, setLeads] = useState([])
   const [dummyTrials, setDummyTrials] = useState([])
+  const [passwordResets, setPasswordResets] = useState([])
+  const [resetBusyId, setResetBusyId] = useState('')
   const [trialForm, setTrialForm] = useState({ phone: '', companyName: '', notes: '' })
   const [trialCreds, setTrialCreds] = useState(null)
   const [freeRequests, setFreeRequests] = useState([])
@@ -163,17 +166,19 @@ export default function SalesPortal() {
     if (isManual) setRefreshing(true)
     else setLoading(true)
     try {
-      const [aRes, rRes, lRes, tRes, pRes] = await Promise.all([
+      const [aRes, rRes, lRes, tRes, prRes, pRes] = await Promise.all([
         salesApi.getAnalytics({ period, ...(referenceDate ? { referenceDate } : {}) }),
         salesApi.listFreeRequests(),
         salesApi.listLeads(),
         salesApi.listDummyTrials(),
+        salesApi.listPasswordResets(),
         companyApi.getPlans().catch(() => ({ data: { data: [] } }))
       ])
       setAnalytics(aRes.data?.data || null)
       setFreeRequests(rRes.data?.data || [])
       setLeads(lRes.data?.data || [])
       setDummyTrials(tRes.data?.data || [])
+      setPasswordResets(prRes.data?.data || [])
       setLivePlans(pRes?.data?.data || [])
     } catch (err) {
       notify(err.response?.data?.message || (isRtl ? 'تعذر تحميل البيانات' : 'Failed to load data'), 'error')
@@ -202,6 +207,44 @@ export default function SalesPortal() {
     () => (isLeader ? dummyTrials.filter((t) => !t.leaderSeenAt).length : 0),
     [dummyTrials, isLeader]
   )
+  const unseenResetsCount = useMemo(
+    () => (isLeader ? passwordResets.filter((r) => !r.leaderSeenAt).length : 0),
+    [passwordResets, isLeader]
+  )
+
+  const handleResetCompanyPassword = async (company) => {
+    const confirmMsg = isRtl
+      ? `هل تريد إعادة تعيين كلمة المرور لشركة "${company.companyName}"؟ سيتم توليد كلمة مرور مؤقتة وإشعار قائد الفريق والمدير العام، وسيُلزم العميل بتغييرها عند الدخول.`
+      : `Reset password for "${company.companyName}"? A temporary password will be generated and Team Leader & Super Admin will be notified.`
+    if (!window.confirm(confirmMsg)) return
+
+    setResetBusyId(company._id)
+    try {
+      const res = await salesApi.resetCompanyPassword(company._id)
+      const data = res.data?.data
+      if (data?.credentials) {
+        setCredentialsBanner({
+          companyName: `${data.company?.companyName || company.companyName} (${isRtl ? 'كلمة مرور جديدة' : 'Password Reset'})`,
+          ...data.credentials
+        })
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      notify(isRtl ? 'تم إعادة تعيين كلمة المرور وإرسال إشعار لقائد الفريق والمدير العام!' : 'Password reset and TL/Admin notified!')
+      await loadData(true)
+    } catch (err) {
+      notify(err.response?.data?.message || (isRtl ? 'تعذر إعادة تعيين كلمة المرور.' : 'Password reset failed.'), 'error')
+    } finally {
+      setResetBusyId('')
+    }
+  }
+
+  const handleMarkResetsSeen = async () => {
+    try {
+      await salesApi.markPasswordResetsSeen()
+      notify(isRtl ? 'تم تحديث حالة الإشعارات.' : 'Marked as seen.')
+      await loadData(true)
+    } catch {}
+  }
 
   const handleCreateDummyTrial = async (e, overridePayload = null) => {
     e?.preventDefault()
@@ -990,6 +1033,7 @@ export default function SalesPortal() {
                           <th style={{ padding: '0.6rem' }}>{isRtl ? 'الباقة' : 'Plan'}</th>
                           <th style={{ padding: '0.6rem' }}>{isRtl ? 'انتهاء الاشتراك' : 'Expiry'}</th>
                           {isLeader && <th style={{ padding: '0.6rem' }}>{isRtl ? 'المسؤول عن الحساب' : 'Owner'}</th>}
+                          <th style={{ padding: '0.6rem' }}>{isRtl ? 'كلمة المرور' : 'Password'}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1004,12 +1048,94 @@ export default function SalesPortal() {
                                 {c.assignedToSalesUserId?.fullName || '—'}
                               </td>
                             )}
+                            <td style={{ padding: '0.6rem' }}>
+                              {c.canResetPassword ? (
+                                <button
+                                  type="button"
+                                  disabled={resetBusyId === c._id}
+                                  onClick={() => handleResetCompanyPassword(c)}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    padding: '0.34rem 0.7rem',
+                                    borderRadius: '7px',
+                                    border: '1px solid #000',
+                                    background: '#fff',
+                                    color: '#000',
+                                    fontSize: '0.76rem',
+                                    fontWeight: 800,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <KeyRound size={12} />
+                                  <span>{resetBusyId === c._id ? '...' : (isRtl ? 'إعادة تعيين' : 'Reset')}</span>
+                                </button>
+                              ) : (
+                                <span style={{ fontSize: '0.74rem', color: '#a1a1aa' }}>—</span>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   )}
                 </div>
+
+                {/* Team Leader Notification / Audit Log for Password Resets */}
+                {(isLeader || passwordResets.length > 0) && (
+                  <div style={{ ...cardStyle, overflowX: 'auto' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                      <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <KeyRound size={16} />
+                        <span>{isLeader ? (isRtl ? 'إشعارات وسجل إعادة تعيين كلمات المرور للفريق' : 'Team Password Reset Alerts') : (isRtl ? 'سجل إعادة تعيين كلمات المرور' : 'My Password Reset History')}</span>
+                        {isLeader && unseenResetsCount > 0 && (
+                          <span style={{ fontSize: '0.7rem', fontWeight: 900, padding: '0.1rem 0.45rem', borderRadius: '999px', background: '#ef4444', color: '#fff' }}>
+                            {unseenResetsCount}
+                          </span>
+                        )}
+                      </h3>
+                      {isLeader && unseenResetsCount > 0 && (
+                        <button type="button" onClick={handleMarkResetsSeen} style={{ padding: '0.35rem 0.75rem', borderRadius: '8px', border: '1px solid #d4d4d8', background: '#fff', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}>
+                          {isRtl ? `تم الاطلاع (${unseenResetsCount})` : `Mark seen (${unseenResetsCount})`}
+                        </button>
+                      )}
+                    </div>
+                    {passwordResets.length === 0 ? (
+                      <div style={{ padding: '1.25rem', textAlign: 'center', color: '#71717a', fontSize: '0.84rem' }}>
+                        {isRtl ? 'لا توجد عمليات إعادة تعيين كلمات مرور مسجلة حتى الآن.' : 'No password resets recorded yet.'}
+                      </div>
+                    ) : (
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1.5px solid #e4e4e7', textAlign: isRtl ? 'right' : 'left', color: '#52525b' }}>
+                            <th style={{ padding: '0.55rem' }}>{isRtl ? 'الشركة' : 'Company'}</th>
+                            <th style={{ padding: '0.55rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
+                            {isLeader && <th style={{ padding: '0.55rem' }}>{isRtl ? 'قام بالتعيين' : 'Reset By'}</th>}
+                            <th style={{ padding: '0.55rem' }}>{isRtl ? 'التوقيت' : 'Date & Time'}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {passwordResets.map((r) => (
+                            <tr key={r._id} style={{ borderBottom: '1px solid #f4f4f5', background: isLeader && !r.leaderSeenAt ? '#fffbeb' : 'transparent' }}>
+                              <td style={{ padding: '0.55rem', fontWeight: 700 }}>
+                                {r.companyName}
+                                {isLeader && !r.leaderSeenAt && (
+                                  <span style={{ marginInlineStart: 6, fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#ef4444', color: '#fff' }}>
+                                    {isRtl ? 'جديد' : 'NEW'}
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ padding: '0.55rem' }} dir="ltr">{r.companyPhone}</td>
+                              {isLeader && <td style={{ padding: '0.55rem' }}>{r.resetByUserId?.fullName || '—'}</td>}
+                              <td style={{ padding: '0.55rem' }} dir="ltr">{r.createdAt ? new Date(r.createdAt).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1307,6 +1433,17 @@ export default function SalesPortal() {
                               >
                                 {isRtl ? 'طلب تجديد مجاني شهر' : 'Free 1-Mo Renewal'}
                               </button>
+                              {c.canResetPassword && (
+                                <button
+                                  type="button"
+                                  disabled={resetBusyId === c._id}
+                                  onClick={() => handleResetCompanyPassword(c)}
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.45rem 0.8rem', borderRadius: '8px', border: '1.5px solid #52525b', background: '#fff', color: '#18181b', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer' }}
+                                >
+                                  <KeyRound size={13} />
+                                  <span>{resetBusyId === c._id ? '...' : (isRtl ? 'إعادة تعيين كلمة المرور' : 'Reset Password')}</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}

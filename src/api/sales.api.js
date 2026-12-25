@@ -5,11 +5,14 @@ export const salesApi = {
   getConfig: () => api.get('/sales/config'),
   getAnalytics: (params) => api.get('/sales/analytics', { params }),
 
-  // Companies (check phone, create paid, renew paid, assign)
+  // Companies (check phone, create paid, renew paid, assign, reset password)
   checkCompanyPhone: (phone) => api.get('/sales/companies/check-phone', { params: { phone } }),
   createPaidCompany: (payload) => api.post('/sales/companies', payload),
   renewPaidCompany: (companyId, payload) => api.post(`/sales/companies/${companyId}/renew`, payload),
+  resetCompanyPassword: (companyId) => api.post(`/sales/companies/${companyId}/reset-password`),
   assignCompany: (companyId, targetMemberId) => api.post(`/sales/companies/${companyId}/assign`, { targetMemberId }),
+  listPasswordResets: (params) => api.get('/sales/password-resets', { params }),
+  markPasswordResetsSeen: () => api.post('/sales/password-resets/mark-seen'),
 
   // Free 1-month exception requests
   listFreeRequests: (params) => api.get('/sales/free-requests', { params }),

@@ -239,6 +239,18 @@ export default function LoginPage() {
                   : (isRtl ? 'تسجيل الدخول' : 'Login')}
             </button>
           </form>
+
+          <p style={{ textAlign: 'center', marginTop: '1.25rem', marginBottom: 0, fontSize: '0.9rem', color: 'var(--slate-600)' }}>
+            {isRtl ? 'ليس لديك حساب ، ' : "Don't have an account? "}
+            <a
+              href="https://wa.me/201556454666"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#000000', fontWeight: 800, textDecoration: 'underline' }}
+            >
+              {isRtl ? 'تواصل معنا' : 'Contact us'}
+            </a>
+          </p>
         </div>
       </div>
     </div>

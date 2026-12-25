@@ -193,11 +193,9 @@ export default function CompanySubscription() {
   const { profile, refreshProfile } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Instant hydration from cache for 0ms initial render
-  const cachedPlans = smartCache.get('plans_catalog', 180);
-  const [plans, setPlans] = useState(() => cachedPlans?.data || []);
+  const [plans, setPlans] = useState([]);
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(() => !cachedPlans?.data?.length);
+  const [loading, setLoading] = useState(true);
   const [selectedMonths, setSelectedMonths] = useState(1);
   const [initiating, setInitiating] = useState(''); // plan name being initiated
   const [instapayOpened, setInstapayOpened] = useState(null); // { planName, billingMonths, totalAmountEgp, paymentUrl }
@@ -209,7 +207,7 @@ export default function CompanySubscription() {
   const subscriptionEndDate = profile?.subscriptionEndDate;
 
   const load = useCallback(async () => {
-    if (!cachedPlans?.data?.length) setLoading(true);
+    setLoading(true);
     try {
       const [plansRes, ordersRes] = await Promise.allSettled([
         companyApi.getPlans(),
@@ -218,14 +216,13 @@ export default function CompanySubscription() {
       if (plansRes.status === 'fulfilled') {
         const freshPlans = plansRes.value.data?.data || [];
         setPlans(freshPlans);
-        smartCache.set('plans_catalog', freshPlans);
       }
       if (ordersRes.status === 'fulfilled') {
         setOrders(ordersRes.value.data?.data || []);
       }
     } catch (e) {}
     setLoading(false);
-  }, [cachedPlans]);
+  }, []);
 
   useEffect(() => {
     load();

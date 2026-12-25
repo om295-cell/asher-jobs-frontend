@@ -77,7 +77,7 @@ export default function CompanyRegisterPage() {
               background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46',
               padding: '0.45rem 1.1rem', borderRadius: '9999px', fontSize: '0.9rem', fontWeight: 800
             }}>
-              <span>💰 {isRtl ? 'اشتراك رمزي: 50 ج.م شهرياً فقط (بدلاً من 1100 ج.م)' : 'Nominal Subscription: Only 50 EGP / month (instead of 1100 EGP)'}</span>
+              <span>{isRtl ? 'يمكنك اختيار الباقة والاطلاع على الأسعار المحدثة بعد اعتماد الحساب' : 'Choose your plan & view live pricing after approval'}</span>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'var(--amber-light)', color: 'var(--amber)', padding: '0.35rem 0.875rem', borderRadius: '9999px', fontSize: '0.8125rem', fontWeight: 600 }}>
               ⏳ {isRtl ? 'يتطلب موافقة إدارية قبل الوصول للمرشحين' : 'Requires admin approval before candidate access'}
@@ -175,7 +175,7 @@ export default function CompanyRegisterPage() {
             <button type="submit" className="btn btn-emerald" disabled={loading} style={{ width: '100%', padding: '0.9375rem', fontSize: '1.0625rem', fontWeight: 700 }}>
               {loading
                 ? (isRtl ? 'جاري إنشاء الحساب...' : 'Creating account...')
-                : (isRtl ? 'إرسال طلب التسجيل (50 ج.م شهرياً)' : 'Submit Registration (50 EGP/mo)')}
+                : (isRtl ? 'إرسال طلب تسجيل الشركة' : 'Submit Registration Request')}
             </button>
           </form>
 

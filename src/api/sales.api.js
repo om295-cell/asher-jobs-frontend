@@ -21,6 +21,11 @@ export const salesApi = {
   createLead: (payload) => api.post('/sales/leads', payload),
   cancelLead: (leadId) => api.patch(`/sales/leads/${leadId}/cancel`),
 
+  // Dummy 2-hour 1-use trial accounts
+  listDummyTrials: (params) => api.get('/sales/dummy-trials', { params }),
+  createDummyTrial: (payload) => api.post('/sales/dummy-trials', payload),
+  markDummyTrialsSeen: () => api.post('/sales/dummy-trials/mark-seen'),
+
   // Super Admin only
   updateConfig: (payload) => api.put('/sales/config', payload),
   listTeams: () => api.get('/sales/teams'),

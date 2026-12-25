@@ -27,6 +27,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { salesApi } from '../../api/sales.api'
+import { companyApi } from '../../api/company.api'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 
 const PERIOD_OPTIONS = [
@@ -37,11 +38,11 @@ const PERIOD_OPTIONS = [
   { key: 'yearly', ar: 'سنوي', en: 'Yearly' }
 ]
 
-const PLAN_OPTIONS = [
-  { value: 'Basic', labelAr: 'الأساسية (Basic)', labelEn: 'Basic', defaultPrice: 500 },
-  { value: 'Gold', labelAr: 'الذهبية (Gold)', labelEn: 'Gold', defaultPrice: 1000 },
-  { value: 'Platinum', labelAr: 'البلاتينية (Platinum)', labelEn: 'Platinum', defaultPrice: 2000 }
-]
+const PLAN_LABELS = {
+  Basic: { ar: 'الأساسية (Basic)', en: 'Basic' },
+  Gold: { ar: 'الذهبية (Gold)', en: 'Gold' },
+  Platinum: { ar: 'البلاتينية (Platinum)', en: 'Platinum' }
+}
 
 const fmtEgp = (n) => `${Number(n || 0).toLocaleString('en-US')} ج.م`
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-CA') : '—')
@@ -113,7 +114,11 @@ export default function SalesPortal() {
   const [leaderView, setLeaderView] = useState('team') // team | own | <agentId>
 
   const [analytics, setAnalytics] = useState(null)
+  const [livePlans, setLivePlans] = useState([])
   const [leads, setLeads] = useState([])
+  const [dummyTrials, setDummyTrials] = useState([])
+  const [trialForm, setTrialForm] = useState({ phone: '', companyName: '', notes: '' })
+  const [trialCreds, setTrialCreds] = useState(null)
   const [freeRequests, setFreeRequests] = useState([])
   const [activeLead, setActiveLead] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -158,14 +163,18 @@ export default function SalesPortal() {
     if (isManual) setRefreshing(true)
     else setLoading(true)
     try {
-      const [aRes, rRes, lRes] = await Promise.all([
+      const [aRes, rRes, lRes, tRes, pRes] = await Promise.all([
         salesApi.getAnalytics({ period, ...(referenceDate ? { referenceDate } : {}) }),
         salesApi.listFreeRequests(),
-        salesApi.listLeads()
+        salesApi.listLeads(),
+        salesApi.listDummyTrials(),
+        companyApi.getPlans().catch(() => ({ data: { data: [] } }))
       ])
       setAnalytics(aRes.data?.data || null)
       setFreeRequests(rRes.data?.data || [])
       setLeads(lRes.data?.data || [])
+      setDummyTrials(tRes.data?.data || [])
+      setLivePlans(pRes?.data?.data || [])
     } catch (err) {
       notify(err.response?.data?.message || (isRtl ? 'تعذر تحميل البيانات' : 'Failed to load data'), 'error')
     } finally {
@@ -189,6 +198,41 @@ export default function SalesPortal() {
     () => leads.filter((l) => l.status === 'assigned').length,
     [leads]
   )
+  const unseenTrialsCount = useMemo(
+    () => (isLeader ? dummyTrials.filter((t) => !t.leaderSeenAt).length : 0),
+    [dummyTrials, isLeader]
+  )
+
+  const handleCreateDummyTrial = async (e, overridePayload = null) => {
+    e?.preventDefault()
+    const payload = overridePayload || trialForm
+    if (!String(payload.phone || '').trim()) {
+      return notify(isRtl ? 'أدخل رقم هاتف العميل.' : 'Enter client phone number.', 'error')
+    }
+    setSubmitting(true)
+    try {
+      const res = await salesApi.createDummyTrial(payload)
+      const data = res.data?.data
+      if (data?.credentials) {
+        setTrialCreds({ companyName: data.trial?.companyName || payload.companyName || payload.phone, isException: data.trial?.isException, ...data.credentials })
+      }
+      setTrialForm({ phone: '', companyName: '', notes: '' })
+      notify(isRtl ? 'تم إنشاء الحساب التجريبي (صالح لاستخدام واحد خلال ساعتين) وإشعار القائد والإدارة!' : '2-hour 1-use trial created and TL/Admin notified!')
+      await loadData(true)
+    } catch (err) {
+      notify(err.response?.data?.message || (isRtl ? 'تعذر إنشاء الحساب التجريبي.' : 'Failed to create trial account.'), 'error')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleMarkTrialsSeen = async () => {
+    try {
+      await salesApi.markDummyTrialsSeen()
+      notify(isRtl ? 'تم تحديث حالة الإشعارات.' : 'Marked as seen.')
+      await loadData(true)
+    } catch {}
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -214,10 +258,16 @@ export default function SalesPortal() {
     }
   }
 
+  const getPlanPrice = useCallback((planName) => {
+    const p = livePlans.find((x) => x.planName === planName)
+    if (!p) return 0
+    return Number(p.effectiveMonthlyPrice ?? p.priceEgp ?? p.priceMonthlyEgp ?? 0)
+  }, [livePlans])
+
   const openAction = (kind, company = null, leadOverride = null) => {
     const lead = leadOverride || activeLead
     const plan = company?.subscriptionPlan || lead?.suggestedPlan || 'Basic'
-    const planObj = PLAN_OPTIONS.find((p) => p.value === plan) || PLAN_OPTIONS[0]
+    const officialPrice = getPlanPrice(plan)
     setActionMode({ kind, company })
     setForm((prev) => ({
       ...prev,
@@ -229,7 +279,7 @@ export default function SalesPortal() {
       area: company?.area || lead?.area || 'العاشر من رمضان',
       planName: plan,
       durationDays: 30,
-      amountEgp: planObj.defaultPrice,
+      amountEgp: officialPrice,
       paymentMethod: 'cash',
       notes: lead?.notes || '',
       reason: ''
@@ -552,6 +602,12 @@ export default function SalesPortal() {
               badge: pendingLeadsCount
             },
             { id: 'company', icon: Building2, label: isRtl ? 'إضافة / تجديد شركة' : 'Add / Renew Company' },
+            {
+              id: 'trials',
+              icon: Clock,
+              label: isRtl ? 'حساب تجريبي (ساعتين)' : '2-Hour Trial',
+              badge: unseenTrialsCount
+            },
             {
               id: 'exceptions',
               icon: Gift,
@@ -1020,6 +1076,127 @@ export default function SalesPortal() {
             )}
 
             {/* ============================================================== */}
+            {/* TAB: DUMMY 2-HOUR 1-USE TRIAL ACCOUNTS                         */}
+            {/* ============================================================== */}
+            {activeTab === 'trials' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                <form onSubmit={handleCreateDummyTrial} style={cardStyle}>
+                  <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Clock size={18} />
+                    <span>{isRtl ? 'إنشاء حساب تجريبي (استخدام واحد خلال ساعتين)' : 'Create 2-Hour / 1-Use Trial Account'}</span>
+                  </h2>
+                  <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: '#52525b' }}>
+                    {isRtl
+                      ? 'صالح لاستخدام واحد فقط خلال ساعتين. كل رقم هاتف شركة يحق له تجربة واحدة فقط خلال السنة — يمكن لقائد الفريق إضافته كاستثناء مرة أخرى فقط إذا لم يُستخدم الحساب السابق. يتم إشعار قائد الفريق والمدير العام تلقائياً.'
+                      : 'Valid for 1 use within 2 hours. Max 1 per client phone per year — Team Leader can grant an exception again only if the prior trial was unused. Notifies Team Leader & Super Admin.'}
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.8rem' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'رقم هاتف العميل *' : 'Client Phone *'}</label>
+                      <input required dir="ltr" placeholder="010XXXXXXXX" style={inputStyle} value={trialForm.phone} onChange={(e) => setTrialForm({ ...trialForm, phone: e.target.value })} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'اسم الشركة (اختياري)' : 'Company Name (optional)'}</label>
+                      <input style={inputStyle} value={trialForm.companyName} onChange={(e) => setTrialForm({ ...trialForm, companyName: e.target.value })} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.25rem' }}>{isRtl ? 'ملاحظات (اختياري)' : 'Notes (optional)'}</label>
+                      <input style={inputStyle} value={trialForm.notes} onChange={(e) => setTrialForm({ ...trialForm, notes: e.target.value })} />
+                    </div>
+                  </div>
+                  <div style={{ marginTop: '0.9rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button type="submit" disabled={submitting} style={{ padding: '0.62rem 1.3rem', borderRadius: '10px', border: 'none', background: '#000', color: '#fff', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer' }}>
+                      {submitting ? (isRtl ? 'جاري الإنشاء...' : 'Creating...') : (isRtl ? 'إنشاء حساب تجريبي (ساعتين)' : 'Create 2-Hour Trial')}
+                    </button>
+                  </div>
+                </form>
+
+                {trialCreds && (
+                  <div style={{ ...cardStyle, background: '#09090b', color: '#fff' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <div style={{ fontWeight: 900, marginBottom: '0.4rem' }}>
+                          {isRtl ? `⏱ بيانات الحساب التجريبي (ساعتين / استخدام واحد): ${trialCreds.companyName}` : `⏱ Trial Credentials (2h / 1 use): ${trialCreds.companyName}`}
+                          {trialCreds.isException ? (isRtl ? ' [استثناء قائد]' : ' [TL Exception]') : ''}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.84rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: '#a1a1aa' }}>Email:</span><code dir="ltr">{trialCreds.email}</code><CopyButton text={trialCreds.email} isRtl={isRtl} /></div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: '#a1a1aa' }}>Password:</span><code dir="ltr" style={{ color: '#fef08a', fontWeight: 900 }}>{trialCreds.tempPassword}</code><CopyButton text={trialCreds.tempPassword} isRtl={isRtl} /></div>
+                          <div style={{ color: '#d4d4d8' }}>{isRtl ? 'ينتهي:' : 'Expires:'} <strong dir="ltr">{new Date(trialCreds.expiresAt).toLocaleString('en-GB')}</strong></div>
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => setTrialCreds(null)} style={{ padding: '0.3rem 0.7rem', borderRadius: '6px', border: '1px solid #3f3f46', background: '#18181b', color: '#fff', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700 }}>
+                        {isRtl ? 'إغلاق' : 'Dismiss'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ ...cardStyle, overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 900 }}>
+                      {isLeader ? (isRtl ? 'الحسابات التجريبية لفريقك (إشعارات مباشرة)' : 'Team Trial Accounts') : (isRtl ? 'سجل الحسابات التجريبية التي أنشأتها' : 'My Created Trials')}
+                    </h3>
+                    {isLeader && unseenTrialsCount > 0 && (
+                      <button type="button" onClick={handleMarkTrialsSeen} style={{ padding: '0.38rem 0.8rem', borderRadius: '8px', border: '1px solid #d4d4d8', background: '#fff', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}>
+                        {isRtl ? `تم الاطلاع على الكل (${unseenTrialsCount})` : `Mark all seen (${unseenTrialsCount})`}
+                      </button>
+                    )}
+                  </div>
+                  {dummyTrials.length === 0 ? (
+                    <div style={{ padding: '2rem', textAlign: 'center', color: '#71717a' }}>{isRtl ? 'لا توجد حسابات تجريبية بعد.' : 'No trial accounts yet.'}</div>
+                  ) : (
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1.5px solid #e4e4e7', textAlign: isRtl ? 'right' : 'left', color: '#52525b' }}>
+                          <th style={{ padding: '0.55rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
+                          <th style={{ padding: '0.55rem' }}>{isRtl ? 'الاسم' : 'Company'}</th>
+                          {isLeader && <th style={{ padding: '0.55rem' }}>{isRtl ? 'أنشأه' : 'Created By'}</th>}
+                          <th style={{ padding: '0.55rem' }}>{isRtl ? 'الانتهاء' : 'Expires'}</th>
+                          <th style={{ padding: '0.55rem' }}>{isRtl ? 'الحالة' : 'Status'}</th>
+                          {isLeader && <th style={{ padding: '0.55rem' }}></th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dummyTrials.map((t) => (
+                          <tr key={t._id} style={{ borderBottom: '1px solid #f4f4f5', background: isLeader && !t.leaderSeenAt ? '#fffbeb' : 'transparent' }}>
+                            <td style={{ padding: '0.55rem', fontWeight: 700 }} dir="ltr">{t.phone}</td>
+                            <td style={{ padding: '0.55rem' }}>
+                              {t.companyName}
+                              {t.isException && <span style={{ marginInlineStart: 6, fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#e4e4e7' }}>{isRtl ? 'استثناء' : 'Exception'}</span>}
+                              {isLeader && !t.leaderSeenAt && <span style={{ marginInlineStart: 6, fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#ef4444', color: '#fff' }}>{isRtl ? 'جديد' : 'NEW'}</span>}
+                            </td>
+                            {isLeader && <td style={{ padding: '0.55rem' }}>{t.createdBy?.fullName || '—'}</td>}
+                            <td style={{ padding: '0.55rem' }} dir="ltr">{t.expiresAt ? new Date(t.expiresAt).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td>
+                            <td style={{ padding: '0.55rem' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '999px', background: t.trialStatus === 'active' ? '#dcfce7' : t.trialStatus === 'used' ? '#dbeafe' : '#fee2e2', color: t.trialStatus === 'active' ? '#166534' : t.trialStatus === 'used' ? '#1e40af' : '#991b1b' }}>
+                                {t.trialStatus === 'active' ? (isRtl ? 'نشط' : 'Active') : t.trialStatus === 'used' ? (isRtl ? 'مُستخدم (انتهى)' : 'Used') : (isRtl ? 'منتهي (لم يُستخدم)' : 'Expired Unused')}
+                              </span>
+                            </td>
+                            {isLeader && (
+                              <td style={{ padding: '0.55rem' }}>
+                                {t.trialStatus === 'expired' && !t.used && (
+                                  <button
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={() => handleCreateDummyTrial(null, { phone: t.phone, companyName: t.companyName, notes: 'استثناء قائد فريق لرقم لم يُستخدم' })}
+                                    style={{ padding: '0.3rem 0.65rem', borderRadius: '6px', border: '1px solid #000', background: '#fff', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer' }}
+                                  >
+                                    {isRtl ? 'استثناء جديد (ساعتين)' : 'Re-issue (2h)'}
+                                  </button>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================== */}
             {/* TAB 2: ADD / RENEW COMPANY (MANDATORY PHONE CHECK)             */}
             {/* ============================================================== */}
             {activeTab === 'company' && (
@@ -1189,20 +1366,35 @@ export default function SalesPortal() {
                           style={inputStyle}
                           value={form.planName}
                           onChange={(e) => {
-                            const p = PLAN_OPTIONS.find((x) => x.value === e.target.value)
-                            setForm({ ...form, planName: e.target.value, amountEgp: p?.defaultPrice || 500 })
+                            const nextPlan = e.target.value
+                            setForm({ ...form, planName: nextPlan, amountEgp: getPlanPrice(nextPlan) })
                           }}
                         >
-                          {PLAN_OPTIONS.map((p) => (
-                            <option key={p.value} value={p.value}>{isRtl ? p.labelAr : p.labelEn}</option>
-                          ))}
+                          {['Basic', 'Gold', 'Platinum'].map((pKey) => {
+                            const lp = livePlans.find((x) => x.planName === pKey)
+                            const eff = lp ? Number(lp.effectiveMonthlyPrice ?? lp.priceEgp ?? 0) : 0
+                            const base = lp ? Number(lp.priceEgp ?? lp.priceMonthlyEgp ?? 0) : 0
+                            const label = isRtl ? PLAN_LABELS[pKey].ar : PLAN_LABELS[pKey].en
+                            return (
+                              <option key={pKey} value={pKey}>
+                                {label}{eff > 0 ? ` — ${eff} ج.م${lp?.isDiscountActive && base > eff ? ` (بدلاً من ${base})` : ''}` : ''}
+                              </option>
+                            )
+                          })}
                         </select>
                       </div>
 
                       {(actionMode.kind === 'new_paid' || actionMode.kind === 'renew_paid') && (
                         <>
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>{isRtl ? 'قيمة الاشتراك (ج.م) *' : 'Amount (EGP) *'}</label>
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                              {isRtl ? 'قيمة الاشتراك (ج.م) *' : 'Amount (EGP) *'}
+                              {getPlanPrice(form.planName) > 0 && (
+                                <span style={{ fontWeight: 600, color: '#52525b', marginInlineStart: 6, fontSize: '0.74rem' }}>
+                                  ({isRtl ? `الرسمي: ${getPlanPrice(form.planName)} ج.م` : `Official: ${getPlanPrice(form.planName)} EGP`})
+                                </span>
+                              )}
+                            </label>
                             <input required min="1" type="number" style={inputStyle} value={form.amountEgp} onChange={(e) => setForm({ ...form, amountEgp: e.target.value })} />
                           </div>
                           <div>

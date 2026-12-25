@@ -581,8 +581,8 @@ export default function HomePage() {
                 step: '02', icon: Building2,
                 title: isRtl ? 'للشركات والمصانع' : 'For Employers & Factories',
                 desc: isRtl
-                  ? 'سجّل شركتك باشتراك رمزي 50 ج.م شهرياً فقط (بدلاً من 1100 ج.م)، نقوم بتوثيق هويتك ثم ننشئ لك حسابا ، ثم ابحث في قاعدة البيانات بالمهنة والخبرة. تواصل مباشرة بالهاتف أو الواتساب مع المرشحين.'
-                  : 'Register your company for a nominal fee of only 50 EGP/month (instead of 1100 EGP), await admin approval, then search by job title, area, and experience. Contact directly or make bulk requests and export to Excel.',
+                  ? 'سجّل شركتك واختر الباقة المناسبة، نقوم بتوثيق هويتك ثم ننشئ لك حسابا، ثم ابحث في قاعدة البيانات بالمهنة والخبرة. تواصل مباشرة بالهاتف أو الواتساب مع المرشحين.'
+                  : 'Register your company and choose a subscription plan, await admin approval, then search by job title, area, and experience. Contact directly or make bulk requests and export to Excel.',
               },
             ].map(({ step, icon: Icon, title, desc }) => (
               <div
@@ -924,11 +924,11 @@ export default function HomePage() {
               </a>
             </div>
 
-            {/* Price note */}
+            {/* Subscription note */}
             <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.8rem', color: '#a1a1aa' }}>
               {isRtl
-                ? <><span style={{ color: '#ffffff', fontWeight: 800 }}>50 ج.م/شهر</span> فقط — بدلاً من <span style={{ textDecoration: 'line-through' }}>1,100 ج.م</span></>
-                : <><span style={{ color: '#ffffff', fontWeight: 800 }}>50 EGP/mo</span> only — instead of <span style={{ textDecoration: 'line-through' }}>1,100 EGP</span></>}
+                ? 'يمكنك اختيار الباقة المناسبة والاطلاع على الأسعار المحدثة داخل لوحة حساب الشركة بعد الموافقة.'
+                : 'View live subscription plans and pricing inside your company dashboard once approved.'}
             </p>
           </div>
         </div>

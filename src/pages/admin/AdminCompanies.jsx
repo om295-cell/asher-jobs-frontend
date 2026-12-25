@@ -215,11 +215,27 @@ export default function AdminCompanies() {
   }, []);
 
   useEffect(() => {
+    fetchPlatformPlans();
+  }, [fetchPlatformPlans]);
+
+  useEffect(() => {
     if (activeTab === 'accounts') fetchAccounts(1);
     else if (activeTab === 'rankings') fetchRankings();
     else if (activeTab === 'bulk_analytics') fetchBulkAnalytics();
     else if (activeTab === 'plans') fetchPlatformPlans();
   }, [activeTab, fetchAccounts, fetchRankings, fetchBulkAnalytics, fetchPlatformPlans]);
+
+  const getLivePlanPrice = useCallback((planName, includeDiscount = true) => {
+    const p = platformPlans.find((x) => x.planName === planName);
+    if (!p) return 0;
+    const base = Number(p.priceEgp || p.priceMonthlyEgp || 0);
+    if (!includeDiscount) return base;
+    const now = new Date();
+    const hasDiscount = (p.discountPct || 0) > 0 &&
+      (!p.discountStartsAt || new Date(p.discountStartsAt) <= now) &&
+      (!p.discountEndsAt || new Date(p.discountEndsAt) >= now);
+    return hasDiscount ? Math.round(base * (1 - Number(p.discountPct) / 100)) : base;
+  }, [platformPlans]);
 
   // Create Employer Account Handler
   const handleCreateAccount = async (e) => {
@@ -1693,15 +1709,13 @@ export default function AdminCompanies() {
                       value={planModal.plan}
                       onChange={(e) => {
                         const p = e.target.value;
-                        let price = 500;
-                        if (p === 'Gold') price = 1000;
-                        if (p === 'Platinum') price = 2000;
-                        setPlanModal({ ...planModal, plan: p, priceEgp: price });
+                        const livePrice = getLivePlanPrice(p, true);
+                        setPlanModal({ ...planModal, plan: p, priceEgp: livePrice });
                       }}
                     >
-                      <option value="Basic">الأساسية (Basic)</option>
-                      <option value="Gold">الذهبية (Gold)</option>
-                      <option value="Platinum">البلاتينية (Platinum)</option>
+                      <option value="Basic">الأساسية (Basic){getLivePlanPrice('Basic', true) ? ` — ${getLivePlanPrice('Basic', true)} ج.م` : ''}</option>
+                      <option value="Gold">الذهبية (Gold){getLivePlanPrice('Gold', true) ? ` — ${getLivePlanPrice('Gold', true)} ج.م` : ''}</option>
+                      <option value="Platinum">البلاتينية (Platinum){getLivePlanPrice('Platinum', true) ? ` — ${getLivePlanPrice('Platinum', true)} ج.م` : ''}</option>
                     </select>
                   </div>
 
@@ -1710,7 +1724,7 @@ export default function AdminCompanies() {
                       <span>السعر (ج.م) *</span>
                       <span style={{ fontSize: '0.7rem', color: 'var(--slate-500)', display: 'flex', gap: '0.2rem' }}>
                         {[10, 20, 50].map(pct => {
-                          const base = planModal.plan === 'Platinum' ? 2000 : planModal.plan === 'Gold' ? 1000 : 500;
+                          const base = getLivePlanPrice(planModal.plan, false) || Number(planModal.priceEgp) || 0;
                           return (
                             <button key={pct} type="button"
                               onClick={() => setPlanModal(prev => ({ ...prev, priceEgp: Math.round(base * (1 - pct / 100)) }))}

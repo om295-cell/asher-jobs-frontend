@@ -7,14 +7,14 @@ export default function HowItWorksPage() {
   const steps = isRtl ? [
     { icon: Users, title: 'سجّل بياناتك كباحث عن عمل', desc: 'أنشئ ملفك المهني مرة واحدة. أدخل اسمك، رقم هاتفك، اختر مهنتك من القائمة الموحّدة وأضف سنوات خبرتك.' },
     { icon: ShieldCheck, title: 'انتظر أن يتواصل معك أصحاب العمل', desc: 'بعد التسجيل، تصبح بياناتك مرئية للشركات المعتمدة الباحثة عن موظفين في مهنتك وموقعك.' },
-    { icon: Building2, title: 'للشركات: سجّل باشتراك 50 ج.م شهرياً', desc: 'تقدّم بطلب تسجيل شركتك باشتراك رمزي 50 ج.م شهرياً فقط (بدلاً من 1100 ج.م). بعد مراجعة بيانات الشركة وموافقة الإدارة، تحصل على وصول كامل لقاعدة البيانات.' },
+    { icon: Building2, title: 'للشركات: سجّل واختر باقتك', desc: 'تقدّم بطلب تسجيل شركتك. بعد مراجعة بيانات الشركة وموافقة الإدارة، اختر الباقة المناسبة وفق الأسعار المحدثة بالمنصة واحصل على وصول كامل لقاعدة البيانات.' },
     { icon: Search, title: 'ابحث بدقة في قاعدة البيانات', desc: 'صفّح قاعدة المرشحين وابحث بالمهنة، المحافظة، سنوات الخبرة، والمؤهل الدراسي. صفحة متعددة المرشحين.' },
     { icon: Phone, title: 'تواصل مباشرة بالهاتف أو الواتساب', desc: 'عند العثور على مرشح مناسب، احصل على رقم هاتفه وتواصل معه مباشرة. بدون وسيط.' },
     { icon: FileText, title: 'صدّر النتائج أو اطلب دفعات من المرشحين', desc: 'صدّر قائمة المرشحين لملف Excel. أو أرسل طلباً مفتوحاً لعدد محدد من العمال في مهنة بعينها.' },
   ] : [
     { icon: Users, title: 'Register as Job Seeker', desc: 'Create your profile once. Enter your name, phone, choose your job title from the standardized list, and add years of experience.' },
     { icon: ShieldCheck, title: 'Wait for Employers to Contact You', desc: 'After registration, your data becomes visible to approved companies searching for candidates in your job title and location.' },
-    { icon: Building2, title: 'For Companies: Register (50 EGP/mo)', desc: 'Submit your company registration for only 50 EGP/month (instead of 1100 EGP). After admin review and approval, you get full access to the candidate database.' },
+    { icon: Building2, title: 'For Companies: Register & Choose a Plan', desc: 'Submit your company registration. After admin review and approval, select a subscription plan at the live platform rates for full access to the candidate database.' },
     { icon: Search, title: 'Search the Database Precisely', desc: 'Browse the candidate database and filter by job title, governorate, years of experience, and qualification.' },
     { icon: Phone, title: 'Contact Directly via Phone or WhatsApp', desc: 'When you find a suitable candidate, get their phone number and contact them directly. No intermediaries.' },
     { icon: FileText, title: 'Export Results or Request Batches', desc: 'Export candidate lists to Excel, or submit an open request for a specific number of workers in a given job title.' },

@@ -116,6 +116,7 @@ export default function AdminSales() {
     notes: ''
   })
   const [freeRequests, setFreeRequests] = useState([])
+  const [dummyTrials, setDummyTrials] = useState([])
   const [configForm, setConfigForm] = useState({
     commissionRatePct: 10,
     tlTeamOverrideRatePct: 10,
@@ -149,7 +150,7 @@ export default function AdminSales() {
     if (isManual) setRefreshing(true)
     else setLoading(true)
     try {
-      const [aRes, tRes, rRes, cRes, lRes] = await Promise.all([
+      const [aRes, tRes, rRes, cRes, lRes, dRes] = await Promise.all([
         salesApi.getAnalytics({
           period,
           ...(referenceDate ? { referenceDate } : {}),
@@ -164,12 +165,16 @@ export default function AdminSales() {
         salesApi.listLeads({
           ...(leadStatusFilter ? { status: leadStatusFilter } : {}),
           ...(teamFilter ? { teamId: teamFilter } : {})
+        }),
+        salesApi.listDummyTrials({
+          ...(teamFilter ? { teamId: teamFilter } : {})
         })
       ])
       setAnalytics(aRes.data?.data || null)
       setTeams(tRes.data?.data || [])
       setFreeRequests(rRes.data?.data || [])
       setLeads(lRes.data?.data || [])
+      setDummyTrials(dRes.data?.data || [])
       if (cRes.data?.data) {
         const cfg = cRes.data.data
         setConfigForm({
@@ -478,6 +483,7 @@ export default function AdminSales() {
           { id: 'analytics', icon: BarChart3, label: isRtl ? 'التحليلات والأداء' : 'Analytics & Insights' },
           { id: 'teams', icon: Users, label: isRtl ? `الفرق والأعضاء (${teams.length})` : `Teams & Members (${teams.length})` },
           { id: 'leads', icon: Send, label: isRtl ? 'إرسال بيانات للمبيعات' : 'Send Leads', badge: activeLeadsCount },
+          { id: 'trials', icon: Clock, label: isRtl ? `الحسابات التجريبية (${dummyTrials.length})` : `Dummy Trials (${dummyTrials.length})` },
           { id: 'approvals', icon: Gift, label: isRtl ? 'اعتماد الاستثناءات المجانية' : 'Free Exception Approvals', badge: pendingCount },
           { id: 'settings', icon: Settings, label: isRtl ? 'إعدادات العمولات والمكافآت' : 'Commission Settings' }
         ].map((item) => {
@@ -1025,6 +1031,61 @@ export default function AdminSales() {
                   </table>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* ================================================================ */}
+          {/* TAB: DUMMY 2-HOUR 1-USE TRIAL ACCOUNTS AUDIT                     */}
+          {/* ================================================================ */}
+          {tab === 'trials' && (
+            <div style={{ ...cardStyle, overflowX: 'auto' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginBottom: '0.85rem' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 900 }}>{isRtl ? 'سجل الحسابات التجريبية (استخدام واحد خلال ساعتين)' : 'Dummy Trial Accounts (1 Use / 2 Hours)'}</h3>
+                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#52525b' }}>
+                    {isRtl ? '1 مرة سنوياً لكل رقم هاتف — الاستثناء متاح لقائد الفريق فقط إذا لم يُستخدم الحساب السابق.' : 'Max 1/year per phone — Team Leader exception only allowed if prior trial was unused.'}
+                  </p>
+                </div>
+                <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', minWidth: 160, padding: '0.38rem 0.65rem' }}>
+                  <option value="">{isRtl ? 'كل الفرق' : 'All Teams'}</option>
+                  {teams.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
+                </select>
+              </div>
+              {dummyTrials.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: '#71717a' }}>{isRtl ? 'لا توجد حسابات تجريبية حتى الآن.' : 'No dummy trials yet.'}</div>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1.5px solid #e4e4e7', textAlign: isRtl ? 'right' : 'left', color: '#52525b' }}>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'الشركة' : 'Company'}</th>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'أنشأه' : 'Created By'}</th>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'الفريق' : 'Team'}</th>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'الانتهاء' : 'Expires'}</th>
+                      <th style={{ padding: '0.55rem' }}>{isRtl ? 'الحالة' : 'Status'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dummyTrials.map((t) => (
+                      <tr key={t._id} style={{ borderBottom: '1px solid #f4f4f5' }}>
+                        <td style={{ padding: '0.55rem', fontWeight: 700 }} dir="ltr">{t.phone}</td>
+                        <td style={{ padding: '0.55rem' }}>
+                          {t.companyName}
+                          {t.isException && <span style={{ marginInlineStart: 6, fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#e4e4e7' }}>{isRtl ? 'استثناء قائد' : 'TL Exception'}</span>}
+                        </td>
+                        <td style={{ padding: '0.55rem' }}>{t.createdBy?.fullName || '—'}</td>
+                        <td style={{ padding: '0.55rem' }}>{t.team?.name || '—'}</td>
+                        <td style={{ padding: '0.55rem' }} dir="ltr">{t.expiresAt ? new Date(t.expiresAt).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}</td>
+                        <td style={{ padding: '0.55rem' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '999px', background: t.trialStatus === 'active' ? '#dcfce7' : t.trialStatus === 'used' ? '#dbeafe' : '#fee2e2', color: t.trialStatus === 'active' ? '#166534' : t.trialStatus === 'used' ? '#1e40af' : '#991b1b' }}>
+                            {t.trialStatus === 'active' ? (isRtl ? 'نشط' : 'Active') : t.trialStatus === 'used' ? (isRtl ? 'مُستخدم ✓' : 'Used ✓') : (isRtl ? 'منتهي (لم يُستخدم)' : 'Expired Unused')}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
 

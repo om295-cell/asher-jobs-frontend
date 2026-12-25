@@ -38,7 +38,8 @@ export default function AdminCompanyDetail() {
   const [loadingOrders, setLoadingOrders] = useState(false)
   const [processingOrder, setProcessingOrder] = useState(null)
   const [savingSub, setSavingSub] = useState(false)
-  const [subForm, setSubForm] = useState({ plan: 'Basic', priceEgp: 500, status: 'active' })
+  const [livePlans, setLivePlans] = useState([])
+  const [subForm, setSubForm] = useState({ plan: 'Basic', priceEgp: 0, status: 'active' })
   const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', action: null })
 
   const fetchOrders = () => {
@@ -72,7 +73,22 @@ export default function AdminCompanyDetail() {
   useEffect(() => {
     fetchCompany()
     fetchOrders()
+    adminApi.listSubscriptionPlans()
+      .then((res) => setLivePlans(res.data?.data || []))
+      .catch(() => {})
   }, [id])
+
+  const getLivePlanPrice = (planName, includeDiscount = true) => {
+    const p = livePlans.find((x) => x.planName === planName)
+    if (!p) return 0
+    const base = Number(p.priceEgp || p.priceMonthlyEgp || 0)
+    if (!includeDiscount) return base
+    const now = new Date()
+    const hasDiscount = (p.discountPct || 0) > 0 &&
+      (!p.discountStartsAt || new Date(p.discountStartsAt) <= now) &&
+      (!p.discountEndsAt || new Date(p.discountEndsAt) >= now)
+    return hasDiscount ? Math.round(base * (1 - Number(p.discountPct) / 100)) : base
+  }
 
   const handleUpdateOrderStatus = (orderId, newStatus) => {
     const isRefund = newStatus === 'refunded'
@@ -397,15 +413,12 @@ export default function AdminCompanyDetail() {
                   value={subForm.plan}
                   onChange={(e) => {
                     const newPlan = e.target.value;
-                    let defaultPrice = 500;
-                    if (newPlan === 'Gold') defaultPrice = 1000;
-                    if (newPlan === 'Platinum') defaultPrice = 2000;
-                    setSubForm(prev => ({ ...prev, plan: newPlan, priceEgp: defaultPrice }));
+                    setSubForm(prev => ({ ...prev, plan: newPlan, priceEgp: getLivePlanPrice(newPlan, true) }));
                   }}
                 >
-                  <option value="Basic">{isRtl ? 'الباقة الأساسية (Basic - 500 ج.م)' : 'Basic Plan'}</option>
-                  <option value="Gold">{isRtl ? 'الباقة الذهبية (Gold - 1000 ج.م)' : 'Gold Plan'}</option>
-                  <option value="Platinum">{isRtl ? 'الباقة البلاتينية (Platinum - 2000 ج.م)' : 'Platinum Plan'}</option>
+                  <option value="Basic">{isRtl ? `الباقة الأساسية (Basic${getLivePlanPrice('Basic', true) ? ` - ${getLivePlanPrice('Basic', true)} ج.م` : ''})` : 'Basic Plan'}</option>
+                  <option value="Gold">{isRtl ? `الباقة الذهبية (Gold${getLivePlanPrice('Gold', true) ? ` - ${getLivePlanPrice('Gold', true)} ج.م` : ''})` : 'Gold Plan'}</option>
+                  <option value="Platinum">{isRtl ? `الباقة البلاتينية (Platinum${getLivePlanPrice('Platinum', true) ? ` - ${getLivePlanPrice('Platinum', true)} ج.م` : ''})` : 'Platinum Plan'}</option>
                 </select>
               </div>
 
@@ -415,7 +428,7 @@ export default function AdminCompanyDetail() {
                   <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
                     {isRtl ? 'خصم سريع:' : 'Quick Discount:'}
                     {[10, 20, 30, 50].map(pct => {
-                      const base = subForm.plan === 'Platinum' ? 2000 : subForm.plan === 'Gold' ? 1000 : 500;
+                      const base = getLivePlanPrice(subForm.plan, false) || Number(subForm.priceEgp) || 0;
                       const discPrice = Math.round(base * (1 - pct / 100));
                       return (
                         <button

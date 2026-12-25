@@ -414,7 +414,19 @@ export default function SalesPortal() {
       >
         <div style={{ maxWidth: '1380px', margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <img src="/logo.png" alt="Asher Jobs" style={{ height: 32, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
+            <img
+              src="/logo.png"
+              alt="Asher Jobs"
+              style={{
+                height: 36,
+                width: 36,
+                objectFit: 'contain',
+                background: '#ffffff',
+                borderRadius: '8px',
+                padding: '3px',
+                flexShrink: 0
+              }}
+            />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 900, fontSize: '1.02rem' }}>

@@ -23,7 +23,9 @@ import {
   AlertTriangle,
   Download,
   ArrowUpDown,
-  ExternalLink
+  ExternalLink,
+  MessageCircle,
+  Star
 } from 'lucide-react'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import ConfirmModal from '../../components/modals/ConfirmModal'
@@ -42,6 +44,7 @@ export default function AdminJobs() {
   // Tabs: 'catalog' | 'review' | 'suggestions'
   const [activeTab, setActiveTab] = useState('catalog')
   const [suggestions, setSuggestions] = useState([])
+  const [suggestionSourceFilter, setSuggestionSourceFilter] = useState('all') // 'all' | 'subscriber' | 'public'
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
 
   // Import Modal State
@@ -917,6 +920,37 @@ export default function AdminJobs() {
     {/* SUGGESTIONS TAB */}
     {activeTab === 'suggestions' && (
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', background: 'var(--slate-50)' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {[
+              { key: 'all', label: isRtl ? `الكل (${suggestions.length})` : `All (${suggestions.length})` },
+              { key: 'subscriber', label: isRtl ? `⭐ أولوية المشتركين (${suggestions.filter(s => s.source !== 'public').length})` : `⭐ Subscribers (${suggestions.filter(s => s.source !== 'public').length})` },
+              { key: 'public', label: isRtl ? `طلبات الزوار (${suggestions.filter(s => s.source === 'public').length})` : `Public (${suggestions.filter(s => s.source === 'public').length})` }
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setSuggestionSourceFilter(f.key)}
+                style={{
+                  padding: '0.35rem 0.8rem',
+                  borderRadius: '8px',
+                  border: suggestionSourceFilter === f.key ? '1.5px solid #000' : '1.5px solid #d4d4d8',
+                  background: suggestionSourceFilter === f.key ? '#000' : '#fff',
+                  color: suggestionSourceFilter === f.key ? '#fff' : '#18181b',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <span style={{ fontSize: '0.75rem', color: 'var(--slate-500)', fontWeight: 700 }}>
+            {isRtl ? 'تُعرض اقتراحات المشتركين أولاً بأولوية قصوى' : 'Subscriber suggestions are sorted first by priority'}
+          </span>
+        </div>
+
         {loadingSuggestions ? (
           <div style={{ padding: '3rem' }}>
             <LoadingSpinner />
@@ -924,16 +958,17 @@ export default function AdminJobs() {
         ) : suggestions.length === 0 ? (
           <EmptyState
             icon={Building2}
-            title={isRtl ? 'لا توجد طلبات مسميات من الشركات' : 'No company title requests'}
-            description={isRtl ? 'عندما تطلب أي شركة إضافة مسمى وظيفي جديد، سيظهر هنا لمراجعته واعتماده وإدراجه في الكتالوج.' : 'When companies suggest new titles, they will appear here for review and catalog addition.'}
+            title={isRtl ? 'لا توجد طلبات مسميات وظيفية' : 'No job title requests'}
+            description={isRtl ? 'ستظهر هنا اقتراحات الشركات المشتركة (بأولوية قصوى) وطلبات الزوار من الصفحة الرئيسية.' : 'Subscriber priority suggestions and public home-page requests will appear here.'}
           />
         ) : (
           <div className="table-responsive">
-            <table className="data-table" style={{ width: '100%', minWidth: '700px', borderCollapse: 'collapse', textAlign: isRtl ? 'right' : 'left', fontSize: '0.875rem' }}>
+            <table className="data-table" style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', textAlign: isRtl ? 'right' : 'left', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: 'var(--slate-50)', borderBottom: '1px solid var(--border)' }}>
+                  <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'الأولوية / المصدر' : 'Priority / Source'}</th>
                   <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'المسمى المقترح' : 'Proposed Title'}</th>
-                  <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'الشركة مقدمة الطلب' : 'Company'}</th>
+                  <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'مقدم الطلب / واتساب' : 'Requester / WhatsApp'}</th>
                   <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'القطاع المقترح' : 'Category'}</th>
                   <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'ملاحظات' : 'Notes'}</th>
                   <th style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{isRtl ? 'الحالة' : 'Status'}</th>
@@ -941,12 +976,53 @@ export default function AdminJobs() {
                 </tr>
               </thead>
               <tbody>
-                {suggestions.map((sug) => (
-                  <tr key={sug._id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.875rem 1rem', fontWeight: 700 }}>{sug.proposedTitle}</td>
+                {suggestions
+                  .filter((sug) => {
+                    if (suggestionSourceFilter === 'subscriber') return sug.source !== 'public'
+                    if (suggestionSourceFilter === 'public') return sug.source === 'public'
+                    return true
+                  })
+                  .map((sug) => {
+                    const isSub = sug.source !== 'public'
+                    const displayPhone = sug.whatsappPhone || sug.companyId?.phone || ''
+                    const waDigits = displayPhone.replace(/\D/g, '')
+                    const waUrl = waDigits ? `https://wa.me/${waDigits.startsWith('2') ? waDigits : `2${waDigits}`}` : ''
+                    return (
+                  <tr key={sug._id} style={{ borderBottom: '1px solid var(--border)', background: isSub && sug.status === 'Pending' ? '#fafafa' : '#ffffff' }}>
                     <td style={{ padding: '0.875rem 1rem' }}>
-                      <div style={{ fontWeight: 600 }}>{sug.companyId?.name || sug.companyId?.nameAr || '—'}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--slate-400)' }}>{sug.companyId?.contactPhone || sug.companyId?.email || ''}</div>
+                      {isSub ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', fontWeight: 900, padding: '0.22rem 0.6rem', borderRadius: '999px', background: '#000', color: '#fff', whiteSpace: 'nowrap' }}>
+                          <Star size={11} fill="#fff" />
+                          <span>{isRtl ? 'أولوية مشترِك' : 'Subscriber'}</span>
+                          {(sug.subscriptionPlan || sug.companyId?.subscriptionPlan) && (
+                            <span style={{ opacity: 0.8 }}>· {sug.subscriptionPlan || sug.companyId?.subscriptionPlan}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', fontWeight: 700, padding: '0.22rem 0.6rem', borderRadius: '999px', background: '#e4e4e7', color: '#3f3f46', whiteSpace: 'nowrap' }}>
+                          {isRtl ? 'طلب زائر' : 'Public Request'}
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ padding: '0.875rem 1rem', fontWeight: 800 }}>{sug.proposedTitle}</td>
+                    <td style={{ padding: '0.875rem 1rem' }}>
+                      <div style={{ fontWeight: 700 }}>
+                        {sug.companyId?.companyName || sug.requesterName || (isSub ? '—' : (isRtl ? 'زائر من الصفحة الرئيسية' : 'Home Page Visitor'))}
+                      </div>
+                      {displayPhone ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.76rem', color: '#166534', fontWeight: 700, textDecoration: 'none', marginTop: 2 }}
+                          dir="ltr"
+                        >
+                          <MessageCircle size={12} />
+                          <span>{displayPhone}</span>
+                        </a>
+                      ) : (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--slate-400)' }}>{sug.companyId?.email || ''}</div>
+                      )}
                     </td>
                     <td style={{ padding: '0.875rem 1rem' }}>{sug.category || '—'}</td>
                     <td style={{ padding: '0.875rem 1rem', fontSize: '0.8125rem', color: 'var(--slate-600)' }}>{sug.notes || '—'}</td>
@@ -990,7 +1066,7 @@ export default function AdminJobs() {
                       )}
                     </td>
                   </tr>
-                ))}
+                )})}
               </tbody>
             </table>
           </div>

@@ -12,6 +12,7 @@ import { statsApi } from '../../api/stats.api'
 import { jobsApi } from '../../api/jobs.api'
 import RollingStatCounter from '../../components/ui/RollingStatCounter'
 import PublicJobAvailabilityChecker from '../../components/public/PublicJobAvailabilityChecker'
+import PublicJobRequestSection from '../../components/public/PublicJobRequestSection'
 
 // 14 existing valid landscape videos for desktop/tablet (excluding missing 4 & 6)
 const HERO_VIDEOS = [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((i) => `/hero-videos/${i}.mp4`)
@@ -541,6 +542,9 @@ export default function HomePage() {
 
       {/* Live Job Availability Checker (directly under the 3 Hero counters) */}
       <PublicJobAvailabilityChecker jobs={jobs} isRtl={isRtl} />
+
+      {/* Public Job-Title Addition Request (no login required) */}
+      <PublicJobRequestSection isRtl={isRtl} />
 
       {/* How It Works — Crisp Editorial Monochrome */}
       <section style={{ padding: 'clamp(3.25rem, 6.5vw, 5rem) 0', background: '#ffffff', borderBottom: '1px solid #e4e4e7' }}>

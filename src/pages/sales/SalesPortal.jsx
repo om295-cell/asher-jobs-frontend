@@ -29,6 +29,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { salesApi } from '../../api/sales.api'
 import { companyApi } from '../../api/company.api'
+import { sanitizePlainText, sanitizePhoneInput } from '../../utils/sanitize'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 
 const PERIOD_OPTIONS = [
@@ -248,8 +249,13 @@ export default function SalesPortal() {
 
   const handleCreateDummyTrial = async (e, overridePayload = null) => {
     e?.preventDefault()
-    const payload = overridePayload || trialForm
-    if (!String(payload.phone || '').trim()) {
+    const raw = overridePayload || trialForm
+    const payload = {
+      phone: sanitizePhoneInput(raw.phone, 20),
+      companyName: sanitizePlainText(raw.companyName, 140),
+      notes: sanitizePlainText(raw.notes, 300)
+    }
+    if (!payload.phone) {
       return notify(isRtl ? 'أدخل رقم هاتف العميل.' : 'Enter client phone number.', 'error')
     }
     setSubmitting(true)
@@ -285,7 +291,7 @@ export default function SalesPortal() {
   // Phone Check handler
   const handleCheckPhone = async (e) => {
     e?.preventDefault()
-    const clean = lookupPhone.trim()
+    const clean = sanitizePhoneInput(lookupPhone, 20)
     if (!clean) return notify(isRtl ? 'أدخل رقم الهاتف أولاً للتحقق.' : 'Enter a phone number first.', 'error')
     setCheckingPhone(true)
     setActionMode(null)
@@ -356,25 +362,26 @@ export default function SalesPortal() {
     setSubmitting(true)
     try {
       if (actionMode.kind === 'new_paid') {
+        const cleanCompanyName = sanitizePlainText(form.companyName, 140)
         const res = await salesApi.createPaidCompany({
-          companyName: form.companyName,
-          contactPerson: form.contactPerson || form.companyName,
-          email: form.email,
-          phone: form.phone,
+          companyName: cleanCompanyName,
+          contactPerson: sanitizePlainText(form.contactPerson, 120) || cleanCompanyName,
+          email: sanitizePlainText(form.email, 160),
+          phone: sanitizePhoneInput(form.phone, 20),
           accountType: form.accountType,
-          governorate: form.governorate,
-          area: form.area,
+          governorate: sanitizePlainText(form.governorate, 80),
+          area: sanitizePlainText(form.area, 100),
           planName: form.planName,
           durationDays: Number(form.durationDays) || 30,
           amountEgp: Number(form.amountEgp),
           paymentMethod: form.paymentMethod,
-          notes: form.notes,
+          notes: sanitizePlainText(form.notes, 400),
           ...(activeLead?._id ? { leadId: activeLead._id } : {})
         })
         const data = res.data?.data
         if (data?.credentials) {
           setCredentialsBanner({
-            companyName: data.company?.companyName || form.companyName,
+            companyName: data.company?.companyName || cleanCompanyName,
             ...data.credentials
           })
         }
@@ -386,23 +393,24 @@ export default function SalesPortal() {
           durationDays: Number(form.durationDays) || 30,
           amountEgp: Number(form.amountEgp),
           paymentMethod: form.paymentMethod,
-          notes: form.notes,
+          notes: sanitizePlainText(form.notes, 400),
           ...(activeLead?._id ? { leadId: activeLead._id } : {})
         })
         setActiveLead(null)
         notify(isRtl ? 'تم تجديد الاشتراك المدفوع وتسجيل البيع في أرقامك بنجاح!' : 'Paid subscription renewed and added to your numbers!')
       } else if (actionMode.kind === 'new_free') {
+        const cleanCompanyName = sanitizePlainText(form.companyName, 140)
         await salesApi.createFreeRequest({
           requestType: 'new_account',
-          companyName: form.companyName,
-          contactPerson: form.contactPerson || form.companyName,
-          email: form.email,
-          phone: form.phone,
+          companyName: cleanCompanyName,
+          contactPerson: sanitizePlainText(form.contactPerson, 120) || cleanCompanyName,
+          email: sanitizePlainText(form.email, 160),
+          phone: sanitizePhoneInput(form.phone, 20),
           accountType: form.accountType,
-          governorate: form.governorate,
-          area: form.area,
+          governorate: sanitizePlainText(form.governorate, 80),
+          area: sanitizePlainText(form.area, 100),
           planName: form.planName,
-          reason: form.reason
+          reason: sanitizePlainText(form.reason, 400)
         })
         notify(isRtl ? 'تم إرسال طلب الاشتراك المجاني لقائد الفريق للمراجعة.' : 'Free 1-month request submitted for approval.')
       } else if (actionMode.kind === 'renew_free') {
@@ -410,7 +418,7 @@ export default function SalesPortal() {
           requestType: 'renewal',
           targetCompanyId: actionMode.company._id,
           planName: form.planName,
-          reason: form.reason
+          reason: sanitizePlainText(form.reason, 400)
         })
         notify(isRtl ? 'تم إرسال طلب التجديد المجاني لقائد الفريق للمراجعة.' : 'Free renewal request submitted for approval.')
       }

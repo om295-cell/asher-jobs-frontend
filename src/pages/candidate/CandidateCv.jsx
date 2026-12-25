@@ -25,38 +25,39 @@ export default function CandidateCv() {
   }, [])
 
   const handlePrint = () => {
-    const content = printRef.current?.innerHTML || ''
     const safeTitle = escapeHtml(profile?.fullName || 'Candidate')
-    const win = window.open('', '_blank')
+    const win = window.open('', '_blank', 'noopener,noreferrer')
     if (!win) {
       window.print()
       return
     }
-    win.document.open()
-    win.document.write(`
-      <!DOCTYPE html>
-      <html dir="${isRtl ? 'rtl' : 'ltr'}" lang="${isRtl ? 'ar' : 'en'}">
-        <head>
-          <title>CV — ${safeTitle}</title>
-          <meta charset="UTF-8">
-          <style>
-            body { font-family: Arial, sans-serif; margin: 40px; color: #000000; }
-            h1 { font-size: 1.75rem; font-weight: 900; }
-            h2 { font-size: 1rem; font-weight: 700; border-bottom: 2px solid #000000; padding-bottom: 4px; margin-top: 1.5rem; color: #000000; }
-            .row { display: flex; gap: 2rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-            .label { font-size: 0.75rem; color: #52525b; font-weight: 700; }
-            .value { font-size: 0.9375rem; font-weight: 600; color: #000000; }
-            .tag { display: inline-block; padding: 2px 10px; background: #f4f4f5; color: #000000; border: 1px solid #000000; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; margin: 2px; }
-            .footer { margin-top: 3rem; font-size: 0.75rem; color: #71717a; text-align: center; }
-          </style>
-        </head>
-        <body>
-          ${content}
-          <div class="footer">تم إنشاؤه بواسطة منصة عاشر جوبز | Asher Jobs Platform — asherjobs.com</div>
-        </body>
-      </html>
-    `)
-    win.document.close()
+    const sourceNode = printRef.current
+    const doc = win.document
+    doc.documentElement.setAttribute('dir', isRtl ? 'rtl' : 'ltr')
+    doc.documentElement.setAttribute('lang', isRtl ? 'ar' : 'en')
+    doc.title = `CV — ${safeTitle}`
+
+    const styleEl = doc.createElement('style')
+    styleEl.textContent = `
+      body { font-family: Arial, sans-serif; margin: 40px; color: #000000; }
+      h1 { font-size: 1.75rem; font-weight: 900; }
+      h2 { font-size: 1rem; font-weight: 700; border-bottom: 2px solid #000000; padding-bottom: 4px; margin-top: 1.5rem; color: #000000; }
+      .label { font-size: 0.75rem; color: #52525b; font-weight: 700; }
+      .value { font-size: 0.9375rem; font-weight: 600; color: #000000; }
+      .footer { margin-top: 3rem; font-size: 0.75rem; color: #71717a; text-align: center; }
+    `
+    doc.head.appendChild(styleEl)
+    doc.body.textContent = ''
+    if (sourceNode) {
+      const cloned = doc.importNode(sourceNode, true)
+      cloned.querySelectorAll('script, iframe, object, embed').forEach((el) => el.remove())
+      doc.body.appendChild(cloned)
+    }
+    const footer = doc.createElement('div')
+    footer.className = 'footer'
+    footer.textContent = 'تم إنشاؤه بواسطة منصة عاشر جوبز | Asher Jobs Platform — asher-jobs.com'
+    doc.body.appendChild(footer)
+
     win.focus()
     setTimeout(() => {
       win.print()

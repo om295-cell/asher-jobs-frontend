@@ -674,6 +674,22 @@ export default function Navbar() {
                   <Sparkles size={16} />
                   <span>{isRtl ? 'تصفح VIP' : 'VIP Browse'}</span>
                 </Link>
+                <Link
+                  to="/company/suggest-job"
+                  style={{
+                    fontSize: '0.9375rem',
+                    fontWeight: 700,
+                    color: isActive('/company/suggest-job') ? '#000000' : '#52525b',
+                    borderBottom: isActive('/company/suggest-job') ? '2px solid #000000' : '2px solid transparent',
+                    paddingBottom: '2px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.35rem'
+                  }}
+                >
+                  <Briefcase size={16} />
+                  <span>{isRtl ? 'اقتراح وظيفة' : 'Suggest Job'}</span>
+                </Link>
               </>
             )}
 
@@ -985,6 +1001,10 @@ export default function Navbar() {
                         <Link to="/company/browse" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.5rem 0.75rem', fontWeight: 700, color: '#4338ca', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <Sparkles size={16} />
                           {isRtl ? 'تصفح قاعدة البيانات (VIP)' : 'VIP Browse'}
+                        </Link>
+                        <Link to="/company/suggest-job" onClick={() => setMobileMenuOpen(false)} style={{ padding: '0.5rem 0.75rem', fontWeight: 700, color: '#000000', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <Briefcase size={16} />
+                          {isRtl ? 'اقتراح وظيفة (أولوية)' : 'Suggest Job (Priority)'}
                         </Link>
                       </>
                     )}

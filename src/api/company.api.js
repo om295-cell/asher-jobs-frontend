@@ -9,6 +9,7 @@ export const companyApi = {
   getStats: () => api.get('/companies/me/dashboard'),
   getRecentActivity: () => api.get('/recruitment-requests'),
   suggestJob: (data) => api.post('/companies/job-suggestions', data),
+  getMyJobSuggestions: () => api.get('/companies/job-suggestions/mine'),
 
   // Search & Interactions
   recordInteraction: (candidateId, type, notes) =>

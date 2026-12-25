@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { useLanguage } from '../../context/LanguageContext'
 import { salesApi } from '../../api/sales.api'
+import { sanitizePlainText, sanitizePhoneInput } from '../../utils/sanitize'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 
 const PERIOD_OPTIONS = [
@@ -219,7 +220,16 @@ export default function AdminSales() {
     e.preventDefault()
     setSaving(true)
     try {
-      await salesApi.createLead(leadForm)
+      await salesApi.createLead({
+        ...leadForm,
+        companyName: sanitizePlainText(leadForm.companyName, 140),
+        contactPerson: sanitizePlainText(leadForm.contactPerson, 120),
+        phone: sanitizePhoneInput(leadForm.phone, 20),
+        email: sanitizePlainText(leadForm.email, 160),
+        governorate: sanitizePlainText(leadForm.governorate, 80),
+        area: sanitizePlainText(leadForm.area, 100),
+        notes: sanitizePlainText(leadForm.notes, 400)
+      })
       notify(isRtl ? 'تم إرسال بيانات الشركة إلى عضو المبيعات بنجاح!' : 'Lead sent to sales member!')
       setLeadForm({
         companyName: '',
@@ -265,7 +275,10 @@ export default function AdminSales() {
     e.preventDefault()
     setSaving(true)
     try {
-      await salesApi.createTeam(newTeamForm)
+      await salesApi.createTeam({
+        name: sanitizePlainText(newTeamForm.name, 100),
+        notes: sanitizePlainText(newTeamForm.notes, 400)
+      })
       notify(isRtl ? 'تم إنشاء فريق المبيعات بنجاح.' : 'Sales team created.')
       setNewTeamModal(false)
       setNewTeamForm({ name: '', notes: '' })

@@ -11,6 +11,7 @@ import CompanyPending from '../pages/company/CompanyPending'
 import CompanyExpired from '../pages/company/CompanyExpired'
 import CompanyCart from '../pages/company/CompanyCart'
 import CompanyBrowse from '../pages/company/CompanyBrowse'
+import CompanySuggestJob from '../pages/company/CompanySuggestJob'
 
 // Shorthand for company-approved guard (includes subscription check)
 const CG = ({ children }) => <CompanyGuard>{children}</CompanyGuard>
@@ -40,6 +41,7 @@ export default function CompanyRoutes() {
       <Route path="/company/search"        element={<Layout showFooter={false}><CG><CompanySearch /></CG></Layout>} />
       <Route path="/company/cart"          element={<Layout showFooter={false}><CG><CompanyCart /></CG></Layout>} />
       <Route path="/company/browse"        element={<Layout showFooter={false}><CG><CompanyBrowse /></CG></Layout>} />
+      <Route path="/company/suggest-job"   element={<Layout showFooter={false}><CG><CompanySuggestJob /></CG></Layout>} />
       <Route path="/company/reports"       element={<Layout showFooter={false}><CG><CompanyReports /></CG></Layout>} />
     </>
   )

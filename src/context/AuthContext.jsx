@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authApi } from '../api/auth.api';
 import { cookieHelper } from '../utils/cookie';
 import ForcedPasswordChangeModal from '../components/common/ForcedPasswordChangeModal';
@@ -6,16 +6,21 @@ import ForcedPasswordChangeModal from '../components/common/ForcedPasswordChange
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // Read cached session synchronously from cookie for 0ms instant hydration (only role/flags, no PII)
-  const cachedSession = typeof window !== 'undefined' ? cookieHelper.get('asher_session') : null;
+  // Read cached session ONCE on mount (cookieHelper.get parses JSON into a new object every call,
+  // which previously caused an infinite /api/auth/me fetch loop when placed in useCallback deps!)
+  const initialCacheRef = useRef(undefined);
+  if (initialCacheRef.current === undefined) {
+    initialCacheRef.current = typeof window !== 'undefined' ? cookieHelper.get('asher_session') : null;
+  }
+  const hasCachedSessionRef = useRef(Boolean(initialCacheRef.current));
   const hasToken = typeof window !== 'undefined' && Boolean(cookieHelper.get('asher_logged_in'));
 
-  const [user, setUser] = useState(() => (cachedSession?.role ? { role: cachedSession.role, mustChangePassword: Boolean(cachedSession.mustChangePassword) } : null));
+  const [user, setUser] = useState(() => (initialCacheRef.current?.role ? { role: initialCacheRef.current.role, mustChangePassword: Boolean(initialCacheRef.current.mustChangePassword) } : null));
   const [profile, setProfile] = useState(null);
   // If guest (no cookie), loading is immediately false (0ms!).
   // If cached session exists, loading is immediately false (instant render!).
   // Only show loading spinner if user claims to have token but we don't have cached data yet.
-  const [loading, setLoading] = useState(() => Boolean(hasToken && !cachedSession));
+  const [loading, setLoading] = useState(() => Boolean(hasToken && !initialCacheRef.current));
 
   const fetchCurrentUser = useCallback(async (isSilent = false) => {
     const isLoggedInCookie = typeof window !== 'undefined' ? cookieHelper.get('asher_logged_in') : null;
@@ -31,7 +36,7 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    if (!isSilent && !cachedSession) {
+    if (!isSilent && !hasCachedSessionRef.current) {
       setLoading(true);
     }
 
@@ -42,12 +47,14 @@ export function AuthProvider({ children }) {
         const freshProfile = res.data.data.profile;
         setUser(freshUser);
         setProfile(freshProfile);
+        hasCachedSessionRef.current = true;
         // Save minimal non-sensitive session data (7 days) for instant subsequent loads
         cookieHelper.set('asher_session', { role: freshUser.role, mustChangePassword: Boolean(freshUser.mustChangePassword) }, 7);
         cookieHelper.set('asher_logged_in', '1', 7);
       } else {
         setUser(null);
         setProfile(null);
+        hasCachedSessionRef.current = false;
         cookieHelper.remove('asher_session');
         cookieHelper.remove('asher_logged_in');
         try { localStorage.removeItem('token'); } catch {}
@@ -58,18 +65,18 @@ export function AuthProvider({ children }) {
         try { localStorage.removeItem('asher_token'); } catch {}
         cookieHelper.remove('asher_session');
         cookieHelper.remove('asher_logged_in');
+        hasCachedSessionRef.current = false;
         setUser(null);
         setProfile(null);
       }
     } finally {
       setLoading(false);
     }
-  }, [cachedSession]);
+  }, []);
 
   useEffect(() => {
-    // Run validation in background (Stale-While-Revalidate if cached, normal if uncached)
-    const isSilent = Boolean(cachedSession);
-    fetchCurrentUser(isSilent);
+    // Run validation ONCE on mount (Stale-While-Revalidate if cached, normal if uncached)
+    fetchCurrentUser(hasCachedSessionRef.current);
   }, [fetchCurrentUser]);
 
   // Silently re-sync auth/profile when tab regains focus so admin changes
@@ -151,6 +158,7 @@ export function AuthProvider({ children }) {
       try { localStorage.removeItem('asher_token'); } catch {}
       cookieHelper.remove('asher_session');
       cookieHelper.remove('asher_logged_in');
+      hasCachedSessionRef.current = false;
       setUser(null);
       setProfile(null);
     }

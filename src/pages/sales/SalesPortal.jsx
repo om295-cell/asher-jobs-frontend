@@ -1169,8 +1169,8 @@ export default function SalesPortal() {
                             <input required dir="ltr" style={inputStyle} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                           </div>
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>{isRtl ? 'البريد الإلكتروني (اختياري)' : 'Email (optional)'}</label>
-                            <input type="email" dir="ltr" style={inputStyle} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>{isRtl ? 'البريد الإلكتروني (لتسجيل الدخول) *' : 'Login Email *'}</label>
+                            <input required type="email" dir="ltr" placeholder="hr@company.com" style={inputStyle} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                           </div>
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>{isRtl ? 'المحافظة' : 'Governorate'}</label>

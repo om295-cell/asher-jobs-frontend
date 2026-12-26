@@ -117,8 +117,8 @@ export default function CompanySuggestJob() {
           </h1>
           <p style={{ margin: 0, fontSize: '0.9rem', color: '#d4d4d8', lineHeight: 1.65 }}>
             {isRtl
-              ? 'بصفتك مشتركاً نشطاً في عاشر جوبز، فإن اقتراحاتك لإضافة مسميات وظيفية جديدة تحظى بأولوية في المراجعة والتنفيذ قبل طلبات الزوار غير المشتركين من الصفحة الرئيسية.'
-              : 'As an active Asher Jobs subscriber, your job-title suggestions receive priority review and approval ahead of non-subscribed visitor requests from the home page.'}
+              ? 'ملحوظة: الشركات المشتركة داخل النظام لها أولوية قصوى في مراجعة وإضافة المسميات الوظيفية المقترحة عن المقترحين غير المشتركين.'
+              : 'Note: Subscribed companies inside the system have top priority in reviewing and adding suggested job titles ahead of non-subscribed requesters.'}
           </p>
         </div>
 

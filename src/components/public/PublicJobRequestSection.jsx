@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Briefcase, CheckCircle2, MessageCircle, Send, Star } from 'lucide-react'
+import { Briefcase, CheckCircle2, MessageCircle, Send } from 'lucide-react'
 import { jobsApi } from '../../api/jobs.api'
 import { sanitizePlainText, sanitizePhoneInput } from '../../utils/sanitize'
 
@@ -272,33 +271,6 @@ export default function PublicJobRequestSection({ isRtl = true }) {
                   <Send size={15} />
                   <span>{submitting ? (isRtl ? 'جاري الإرسال...' : 'Sending...') : (isRtl ? 'إرسال الطلب' : 'Send Request')}</span>
                 </button>
-              </div>
-
-              <div
-                style={{
-                  marginTop: '1rem',
-                  paddingTop: '0.85rem',
-                  borderTop: '1px solid #e4e4e7',
-                  fontSize: '0.79rem',
-                  color: '#52525b',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  flexWrap: 'wrap'
-                }}
-              >
-                <Star size={13} fill="#000000" color="#000000" />
-                <span>
-                  {isRtl
-                    ? 'ملحوظة: الشركات المشتركة داخل النظام لها أولوية قصوى في مراجعة وإضافة المسميات الوظيفية المقترحة.'
-                    : 'Note: Active subscribers inside the system have priority review when suggesting new job titles.'}
-                </span>
-                <Link
-                  to="/login"
-                  style={{ color: '#000000', fontWeight: 800, textDecoration: 'underline' }}
-                >
-                  {isRtl ? 'دخول المشتركين' : 'Subscriber Login'}
-                </Link>
               </div>
             </form>
           )}
